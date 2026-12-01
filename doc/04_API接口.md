@@ -35,7 +35,6 @@ API 入口为 `apps/api/src/index.ts`，服务路径统一以 `/api` 开头。
 - Web 用户：`vnext_session` Cookie。
 - CLI：`Authorization: Bearer <cli_token>`。
 - Admin：`vnext_admin_session` Cookie。
-- Admin 初始化或应急入口还使用 `ADMIN_SETUP_TOKEN` 相关流程。
 
 ## 公共接口
 

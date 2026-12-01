@@ -76,9 +76,16 @@ pnpm verify                          # lint + typecheck + test + build + check:c
 ```
 
 本地 API 需要的变量参考 [`apps/api/.dev.vars.example`](apps/api/.dev.vars.example)，
-复制成 `apps/api/.dev.vars`（已在 `.gitignore` 中）。本地可以把
-`MOCK_CAPTCHA_ENABLED`、`MOCK_EMAIL_ENABLED`、`MOCK_R2_UPLOAD_ENABLED` 设为 `true`，
-省掉 Turnstile、Resend 和 R2 签名的真实调用。
+复制成 `apps/api/.dev.vars`（已在 `.gitignore` 中）。
+
+> ⚠️ 本地调试的两个前提，缺一个就只能跑通「读」不能跑通「写」：
+>
+> - **注册需要真实发信能力**。注册流程是「发邮箱验证码 → 校验验证码」，
+>   没有任何 mock 开关可以跳过。本地不做这一步的话，可以先用
+>   [第 5 步](#5-创建第一个管理员账号) 的方式直接往本地 D1 插一个管理员账号，
+>   或者登录后台/用已有账号的 session 测试。
+> - **人机校验默认走本地 Proof-of-Work**（前端自带，零配置）；只有配置了
+>   `TURNSTILE_SECRET_KEY` 才会切到 Cloudflare Turnstile。
 
 ---
 
@@ -101,10 +108,25 @@ D1 / KV / R2 / Queues / Durable Objects。下面按顺序做完即可：
 
 ### 0. 前置条件
 
-- 一个 Cloudflare 账号，且已托管一个域名（Zone），例如 `example.com`。
-- 本机有 Node.js ≥ 20 与 pnpm 9。
-- 想用 GitHub / Google 登录、人机校验、发邮件的话，还需要对应的应用凭据
-  （可跳过，本地用 mock 也行，线上要关掉 mock）。
+**必须有的：**
+
+| 项 | 说明 |
+| --- | --- |
+| Cloudflare 账号 + 一个已托管域名（Zone） | 例如 `example.com`，网关要用它的通配符子域名 |
+| Node.js ≥ 20、pnpm 9 | 本地构建与 wrangler |
+| **一个邮件发送服务（Resend）** | ⚠️ **硬性依赖**。注册流程必须先发邮箱验证码，不配就无法注册任何用户，平台等于不可用。见下方说明 |
+
+**可选的：**
+
+| 项 | 不配的后果 |
+| --- | --- |
+| Cloudflare Turnstile（`TURNSTILE_SECRET_KEY`） | 前端固定走本地 Proof-of-Work，功能不受影响 |
+| GitHub / Google OAuth | 只是少两个第三方登录入口，邮箱注册不受影响 |
+| `CF_API_TOKEN` | Pro 用户的自定义域名功能不可用，免费子域名不受影响 |
+
+> **关于邮件服务**：代码只内置了 Resend 一家（`apps/api/src/lib/email.ts`）。
+> `sendEmail()` 在缺少 `RESEND_API_KEY` 时直接返回失败，`sendEmailCode()` 抛
+> `EMAIL_PROVIDER_FAILED`，注册会停在验证码步骤。想换供应商需要改这个文件（约 30 行）。
 
 ### 1. 准备 Cloudflare 资源
 
@@ -189,16 +211,26 @@ pnpm db:migrate                               # 本地 D1 开发用
 
 ```bash
 cd apps/api
-pnpm exec wrangler secret put SESSION_SECRET          # 随机长字符串
-pnpm exec wrangler secret put TURNSTILE_SECRET_KEY    # Cloudflare Turnstile
-pnpm exec wrangler secret put RESEND_API_KEY          # 发邮件
-pnpm exec wrangler secret put R2_ACCESS_KEY_ID        # R2 API Token
+
+# ---- 必填 ----
+pnpm exec wrangler secret put SESSION_SECRET          # 随机长字符串，会话签名
+pnpm exec wrangler secret put RESEND_API_KEY          # 不发信就无法注册用户
+pnpm exec wrangler secret put R2_ACCESS_KEY_ID        # 部署产物上传
 pnpm exec wrangler secret put R2_SECRET_ACCESS_KEY
-pnpm exec wrangler secret put GITHUB_CLIENT_ID        # 可选，第三方登录
+
+# ---- 可选 ----
+pnpm exec wrangler secret put CF_API_TOKEN            # Pro 自定义域名（Custom Hostnames）
+pnpm exec wrangler secret put TURNSTILE_SECRET_KEY    # Turnstile 人机校验（不配走 PoW）
+pnpm exec wrangler secret put GITHUB_CLIENT_ID        # 第三方登录
 pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
 pnpm exec wrangler secret put GOOGLE_CLIENT_ID
 pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
 ```
+
+> `CF_API_TOKEN` 需要 Zone 级别的 `SSL and Certificates: Edit` 权限（用于创建
+> Custom Hostnames），在 Cloudflare Dashboard → My Profile → API Tokens 创建。
+> 不配的话，Pro 用户添加自定义域名会返回
+> `INTERNAL_ERROR: Cloudflare custom hostname is not configured`。
 
 ### 5. 创建第一个管理员账号
 
@@ -235,9 +267,25 @@ pnpm deploy:api                    # vnext-api
 pnpm deploy:gateway                # vnext-gateway
 pnpm deploy:deploy-consumer        # vnext-deploy-consumer
 pnpm deploy:maintenance-consumer   # vnext-maintenance-consumer
+```
 
-# 前端：先确认 apps/web / apps/admin 的 VITE_API_BASE_URL、VITE_APP_BASE_DOMAIN
-# （这两个文件不在仓库里，需要自己新建，见 apps/admin/.env.production 的等价内容）
+#### 前端部署前必须先建两个 env 文件
+
+`apps/web` 和 `apps/admin` 的 `VITE_*` 变量**不在仓库里**（含生产域名，已被 gitignore）。
+部署前自己新建：
+
+```bash
+# apps/web/.env.production
+VITE_APP_BASE_DOMAIN=example.com        # 用户项目默认域名后缀，对应 vars.APP_BASE_DOMAIN
+
+# apps/admin/.env.production
+VITE_API_BASE_URL=/api/admin            # 走同域反代；也可填 https://api.example.com/api/admin
+VITE_APP_BASE_DOMAIN=example.com
+```
+
+然后构建并部署 Pages：
+
+```bash
 pnpm --filter @vnext/web build
 pnpm exec wrangler pages project create vnext-web      # 首次才需要
 pnpm exec wrangler pages deploy apps/web/dist --project-name=vnext-web
@@ -245,7 +293,31 @@ pnpm exec wrangler pages deploy apps/web/dist --project-name=vnext-web
 pnpm --filter @vnext/admin build
 pnpm exec wrangler pages project create vnext-admin    # 首次才需要
 pnpm exec wrangler pages deploy apps/admin/dist --project-name=vnext-admin
+```
 
+> ### ⚠️ 关键约束：Web 前端必须和 API 同域
+>
+> `apps/web` 的 API 客户端用的是**相对路径**（`apps/web/src/lib/api.ts` 直接 `fetch("/api/...")`），
+> 而不是绝对地址。也就是说 **Web 站点和 `/api/*` 必须落在同一个域名下**，靠
+> `apps/api/wrangler.toml` 里这条路由把请求转给 API Worker：
+>
+> ```toml
+> { pattern = "example.com/api/*", zone_name = "example.com" }
+> ```
+>
+> 具体含义：
+>
+> - **正确做法**：Web 绑定到 `example.com`（Cloudflare Pages 的自定义域名），
+>   API 通过 `example.com/api/*` 这条路由接管同路径请求。若把 Web 换成
+>   `vnext-web.pages.dev` 之类的独立域名，**整站所有请求都会 404**。
+> - **管理后台**（`apps/admin`）用的是 `VITE_API_BASE_URL`，默认 `/api/admin` 同样走同域；
+>   如果后台放在 `admin.example.com`，需要把 `VITE_API_BASE_URL` 改成
+>   `https://api.example.com/api/admin`，并把 `admin.example.com` 加进 API 的
+>   `vars.ADMIN_ORIGIN`（CORS 白名单从这里读）。
+> - 换域名时记得同步三处：`wrangler.toml` 的 `routes`、`vars.WEB_ORIGIN`/`ADMIN_ORIGIN`、
+>   前端 `.env.production`。漏一处就会出现 CORS 报错或 404。
+
+```bash
 # 文档站（可选，用 vnext 自托管）
 # 先在 .vnext/config.json 填 Project ID，vnext login 后再：
 pnpm deploy:docs

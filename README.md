@@ -91,8 +91,8 @@ D1 / KV / R2 / Queues / Durable Objects。下面按顺序做完即可：
 
 | 步骤 | 内容 | 预计耗时 |
 | --- | --- | --- |
-| 1 | 建 D1 / KV / R2 / Queues 资源 | 10 分钟 |
-| 2 | 把资源 ID 回填到 `wrangler.toml` | 10 分钟 |
+| 1 | 建 D1 / KV / R2 / Queues 资源 | 10 分钟（有脚本：1 分钟） |
+| 2 | 把资源 ID 回填到 `wrangler.toml` | 10 分钟（有脚本：自动） |
 | 3 | 跑 D1 migration 建表 | 2 分钟 |
 | 4 | 配置 secrets | 10 分钟 |
 | 5 | 创建管理员账号（否则进不去后台） | 2 分钟 |
@@ -135,7 +135,7 @@ R2 的 Access Key 在 Dashboard → R2 → Manage R2 API Tokens 里创建。
 
 ### 2. 替换占位符
 
-以下几个文件里的 `<your-...>` 都要换掉（生产环境 + `staging` 环境各一套）：
+以下几个文件里的 `<your-...>` 都要换掉：
 
 | 文件 | 需要填的东西 |
 | --- | --- |
@@ -162,14 +162,24 @@ R2 的 Access Key 在 Dashboard → R2 → Manage R2 API Tokens 里创建。
 > 通配符路由（`*.xxx`）要求该域名在 Cloudflare 上有 DNS 记录，并且使用
 > Custom Domain / 通配符证书；没有通配符证书时，网关只能服务已知子域名。
 
+**不想手填？** 上面第 1、2 步可以用引导脚本一次完成（创建或复用资源 + 自动回填 ID）：
+
+```bash
+cp .env.setup.example .env.setup    # 填域名和账号 ID
+pnpm setup:cf                       # 预演，只打印将要做的事
+pnpm setup:cf --apply               # 真正创建资源并回填 wrangler.toml
+```
+
+脚本具备幂等性：已存在的资源直接复用，已填好的 ID 不会覆盖（要覆盖加 `--force`），
+回填前会把原文件备份成 `*.toml.bak`。
+
 换完后执行 `pnpm check:cf` 自检：脚本会从 `apps/api/wrangler.toml` 读取 ID，
 再和 `wrangler d1/kv/r2/queues list` 的结果比对；占位符没替换会直接报错提示。
 
 ### 3. 建表
 
 ```bash
-pnpm --filter @vnext/api db:migrate:prod      # 远端 D1（29 个 migration）
-pnpm --filter @vnext/api db:migrate:staging   # 只有要用 staging 时才需要
+pnpm --filter @vnext/api db:migrate:prod      # 远端 D1（30 个 migration）
 pnpm db:migrate                               # 本地 D1 开发用
 ```
 
@@ -189,8 +199,6 @@ pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
 pnpm exec wrangler secret put GOOGLE_CLIENT_ID
 pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
 ```
-
-staging 环境要加 `--env staging` 再执行一遍。
 
 ### 5. 创建第一个管理员账号
 
@@ -243,8 +251,6 @@ pnpm exec wrangler pages deploy apps/admin/dist --project-name=vnext-admin
 pnpm deploy:docs
 ```
 
-staging 一键部署：`pnpm deploy:staging:all`。
-
 ### 7. 验收
 
 - 打开 `https://<WEB_ORIGIN>`，能注册/登录。
@@ -279,7 +285,7 @@ vnext deploy              # 自动识别 dist / build / out 等产物目录
 ## 安全说明（公开仓库）
 
 - 本仓库**不含**真实的 Cloudflare Account ID、D1/KV/Zone ID 和任何 secret。
-- 前端 `apps/admin` 与 `apps/web` 的 `.env.production`、`.env.staging` 属于本地部署配置，
+- 前端 `apps/admin` 与 `apps/web` 的 `.env.production` 属于本地部署配置，
   已在 `.gitignore` 中排除，不要加回版本控制。
 - `.dev.vars`、`.env`、`.local-secrets/` 均已忽略。
 - 如果你 fork 并部署，请用**自己账号的资源**；不要复用本文档中的示例域名。

@@ -11,8 +11,7 @@
     "test": "tsx src/lib/r2-presign.test.ts && tsx src/routes/auth.test.ts && tsx src/routes/status.test.ts && tsx src/routes/announcements.test.ts && tsx src/routes/admin.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply vnext-db --local",
-    "db:migrate:prod": "wrangler d1 migrations apply vnext-db --remote",
-    "db:migrate:staging": "wrangler d1 migrations apply vnext-db-staging --remote --env staging"
+    "db:migrate:prod": "wrangler d1 migrations apply vnext-db --remote"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.8.0",

@@ -9,10 +9,8 @@ const wrangler = "./node_modules/.bin/wrangler";
 const d1Args = [
   "d1",
   "execute",
-  "vnext-db-staging",
+  "vnext-db",
   "--remote",
-  "--env",
-  "staging",
   "--command",
   "SELECT provider, name, base_url, api_key, model FROM ai_models WHERE enabled = 1 LIMIT 1;",
 ];
@@ -27,7 +25,7 @@ function readEnabledModel() {
   if (jsonStart < 0) throw new Error("wrangler output did not contain JSON");
   const payload = JSON.parse(output.slice(jsonStart));
   const model = payload?.[0]?.results?.[0];
-  if (!model) throw new Error("No enabled AI model found in staging D1");
+  if (!model) throw new Error("No enabled AI model found in D1");
   return {
     provider: model.provider,
     name: model.name,

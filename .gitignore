@@ -14,6 +14,9 @@ apps/admin/replace_i18n.py
 
 # 前端部署配置(仓库公开, 含域名配置, 不纳入版本控制)
 apps/admin/.env.production
-apps/admin/.env.staging
 apps/web/.env.production
-apps/web/.env.staging
+
+# 自建部署配置（含账号 ID，不提交）
+.env.setup
+.env.setup.*.bak
+*.toml.bak

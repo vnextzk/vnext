@@ -30,37 +30,3 @@ queue = "vnext-stats-ingest"
 [vars]
 APP_BASE_DOMAIN = "vnxt.cc"
 STATS_SAMPLE_RATE = "1"
-
-# ---- Staging Environment ----
-
-[env.staging]
-name = "vnext-gateway-staging"
-workers_dev = true
-routes = [
-  { pattern = "viben.cc/*", zone_name = "viben.cc" },
-  { pattern = "*.viben.cc/*", zone_name = "viben.cc" },
-]
-
-[[env.staging.kv_namespaces]]
-binding = "ROUTES"
-id = "<your-kv-routes-staging-namespace-id>"
-
-[[env.staging.kv_namespaces]]
-binding = "CONFIG"
-id = "<your-kv-config-staging-namespace-id>"
-
-[[env.staging.r2_buckets]]
-binding = "ASSETS"
-bucket_name = "vnext-assets-staging"
-
-[[env.staging.queues.producers]]
-binding = "MAINTENANCE_QUEUE"
-queue = "vnext-maintenance-staging"
-
-[[env.staging.queues.producers]]
-binding = "STATS_QUEUE"
-queue = "vnext-stats-ingest-staging"
-
-[env.staging.vars]
-APP_BASE_DOMAIN = "viben.cc"
-STATS_SAMPLE_RATE = "0"

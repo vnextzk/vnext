@@ -9,11 +9,11 @@ routes = [
 
 [[kv_namespaces]]
 binding = "ROUTES"
-id = "edb225d2a710443cb6aea8abfb75fd4d"
+id = "<your-kv-routes-namespace-id>"
 
 [[kv_namespaces]]
 binding = "CONFIG"
-id = "b4999e861261466db5333c66cfb7cb55"
+id = "<your-kv-config-namespace-id>"
 
 [[r2_buckets]]
 binding = "ASSETS"
@@ -43,11 +43,11 @@ routes = [
 
 [[env.staging.kv_namespaces]]
 binding = "ROUTES"
-id = "a2ad9a5779554efebc029d21a08a1735"
+id = "<your-kv-routes-staging-namespace-id>"
 
 [[env.staging.kv_namespaces]]
 binding = "CONFIG"
-id = "89a92762ea7540afb6d3f124986748c8"
+id = "<your-kv-config-staging-namespace-id>"
 
 [[env.staging.r2_buckets]]
 binding = "ASSETS"

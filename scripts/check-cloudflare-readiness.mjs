@@ -51,8 +51,8 @@ const requiredSnippets = [
   'bucket_name = "vnext-assets"',
   'queue = "vnext-deploy"',
   'queue = "vnext-maintenance"',
-  'id = "edb225d2a710443cb6aea8abfb75fd4d"',
-  'id = "b4999e861261466db5333c66cfb7cb55"',
+  'binding = "ROUTES"',
+  'binding = "CONFIG"',
 ];
 
 for (const snippet of requiredSnippets) {
@@ -62,8 +62,32 @@ for (const snippet of requiredSnippets) {
   }
 }
 
+// 资源 ID 从 wrangler.toml 读，避免仓库里硬编码某一账号的 ID。
+// 开源版默认是 <your-...> 占位符，未替换时直接失败并提示。
+function readConfigValue(pattern, label) {
+  const match = apiConfig.match(pattern);
+  const value = match?.[1]?.trim();
+  if (!value || value.startsWith("<your-")) {
+    console.error(
+      `apps/api/wrangler.toml 里的 ${label} 还是占位符，请先填写你自己的 Cloudflare 资源 ID。`,
+    );
+    process.exit(1);
+  }
+  return value;
+}
+
+const d1Id = readConfigValue(/^database_id = "([^"]+)"/m, "DB.database_id");
+const routesKvId = readConfigValue(
+  /binding = "ROUTES"\nid = "([^"]+)"/,
+  "KV ROUTES.id",
+);
+const configKvId = readConfigValue(
+  /binding = "CONFIG"\nid = "([^"]+)"/,
+  "KV CONFIG.id",
+);
+
 const d1List = runWrangler(["d1", "list"]);
-for (const expected of ["vnext-db", "38a82388-3f18-44ef-872a-80110b321535"]) {
+for (const expected of ["vnext-db", d1Id]) {
   if (!d1List.includes(expected)) {
     console.error(`Missing D1 resource: ${expected}`);
     process.exit(1);
@@ -79,12 +103,7 @@ for (const expected of ["vnext-temp", "vnext-assets"]) {
 }
 
 const kvList = runWrangler(["kv", "namespace", "list"]);
-for (const expected of [
-  "vnext-routes",
-  "edb225d2a710443cb6aea8abfb75fd4d",
-  "vnext-config",
-  "b4999e861261466db5333c66cfb7cb55",
-]) {
+for (const expected of ["vnext-routes", routesKvId, "vnext-config", configKvId]) {
   if (!kvList.includes(expected)) {
     console.error(`Missing KV namespace: ${expected}`);
     process.exit(1);

@@ -1,0 +1,66 @@
+name = "vnext-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-05-26"
+
+routes = [
+  { pattern = "vnxt.cc/*", zone_name = "vnxt.cc" },
+  { pattern = "*.vnxt.cc/*", zone_name = "vnxt.cc" },
+]
+
+[[kv_namespaces]]
+binding = "ROUTES"
+id = "edb225d2a710443cb6aea8abfb75fd4d"
+
+[[kv_namespaces]]
+binding = "CONFIG"
+id = "b4999e861261466db5333c66cfb7cb55"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "vnext-assets"
+
+[[queues.producers]]
+binding = "MAINTENANCE_QUEUE"
+queue = "vnext-maintenance"
+
+[[queues.producers]]
+binding = "STATS_QUEUE"
+queue = "vnext-stats-ingest"
+
+[vars]
+APP_BASE_DOMAIN = "vnxt.cc"
+STATS_SAMPLE_RATE = "1"
+
+# ---- Staging Environment ----
+
+[env.staging]
+name = "vnext-gateway-staging"
+workers_dev = true
+routes = [
+  { pattern = "viben.cc/*", zone_name = "viben.cc" },
+  { pattern = "*.viben.cc/*", zone_name = "viben.cc" },
+]
+
+[[env.staging.kv_namespaces]]
+binding = "ROUTES"
+id = "a2ad9a5779554efebc029d21a08a1735"
+
+[[env.staging.kv_namespaces]]
+binding = "CONFIG"
+id = "89a92762ea7540afb6d3f124986748c8"
+
+[[env.staging.r2_buckets]]
+binding = "ASSETS"
+bucket_name = "vnext-assets-staging"
+
+[[env.staging.queues.producers]]
+binding = "MAINTENANCE_QUEUE"
+queue = "vnext-maintenance-staging"
+
+[[env.staging.queues.producers]]
+binding = "STATS_QUEUE"
+queue = "vnext-stats-ingest-staging"
+
+[env.staging.vars]
+APP_BASE_DOMAIN = "viben.cc"
+STATS_SAMPLE_RATE = "0"

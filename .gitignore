@@ -1,0 +1,19 @@
+node_modules
+dist
+.turbo
+.wrangler
+.DS_Store
+.env
+.env.local
+.env.*.local
+.local-secrets/
+*.log
+.idea
+.mimocode/
+apps/admin/replace_i18n.py
+
+# 前端部署配置(仓库公开, 含域名配置, 不纳入版本控制)
+apps/admin/.env.production
+apps/admin/.env.staging
+apps/web/.env.production
+apps/web/.env.staging

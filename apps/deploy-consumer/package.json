@@ -1,0 +1,23 @@
+{
+  "name": "@vnext/deploy-consumer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "tsc -p tsconfig.json",
+    "deploy": "wrangler deploy",
+    "test": "pnpm build && node dist/deploy-consumer.test.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vnext/shared": "workspace:*",
+    "drizzle-orm": "^0.38.4",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241230.0",
+    "typescript": "^5.7.2",
+    "wrangler": "^4.94.0"
+  }
+}

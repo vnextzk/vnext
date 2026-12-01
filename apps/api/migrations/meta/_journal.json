@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1779792257821,
+      "tag": "0000_nostalgic_chimera",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1779798969023,
+      "tag": "0001_bright_revanche",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1779801514552,
+      "tag": "0002_dapper_medusa",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1779945424110,
+      "tag": "0003_windy_rattler",
+      "breakpoints": true
+    }
+  ]
+}

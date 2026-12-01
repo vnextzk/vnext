@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>vnext | AI Agent Static Site Deployment</title>
+    <meta
+      name="description"
+      content="Deploy static websites with AI coding agents, CLI workflows, or browser uploads. Turn local frontend projects into public URLs on vnext."
+    />
+    <meta name="robots" content="index,follow" />
+    <meta name="application-name" content="vnext" />
+    <meta name="theme-color" content="#0f0f12" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://vnext.cc/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="vnext" />
+    <meta property="og:url" content="https://vnext.cc/" />
+    <meta property="og:title" content="vnext | Deploy Static Sites with AI Agents" />
+    <meta
+      property="og:description"
+      content="Give an AI coding agent, CLI, or browser upload a frontend project and get a public static website URL on vnext."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="vnext | Deploy Static Sites with AI Agents" />
+    <meta
+      name="twitter:description"
+      content="Deploy static websites with AI coding agents, CLI workflows, or browser uploads."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "vnext",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web",
+        "url": "https://vnext.cc/",
+        "description": "Deploy static websites with AI coding agents, CLI workflows, or browser uploads. Turn local frontend projects into public URLs on vnext."
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" />
+    <script>
+      (function() {
+        try {
+          var stored = localStorage.getItem('vnext-theme');
+          var theme = stored || 'system';
+          var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

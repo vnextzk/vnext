@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+>
+  <url>
+    <loc>https://vnext.cc/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/en/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/zh-CN/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/zh-TW/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/ja/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/ko/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/help</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/help" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/help" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/help" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/help" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/help" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/en/help</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/help" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/help" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/help" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/help" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/help" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/zh-CN/help</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/help" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/help" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/help" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/help" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/help" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/zh-TW/help</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/help" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/help" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/help" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/help" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/help" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/ja/help</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/help" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/help" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/help" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/help" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/help" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/ko/help</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://vnext.cc/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://vnext.cc/en/help" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://vnext.cc/zh-CN/help" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://vnext.cc/zh-TW/help" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://vnext.cc/ja/help" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://vnext.cc/ko/help" />
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/terms</loc>
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://vnext.cc/privacy</loc>
+    <lastmod>2026-06-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+</urlset>

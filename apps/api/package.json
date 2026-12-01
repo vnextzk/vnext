@@ -1,0 +1,32 @@
+{
+  "name": "@vnext/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "tsc -p tsconfig.json",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx src/lib/r2-presign.test.ts && tsx src/routes/auth.test.ts && tsx src/routes/status.test.ts && tsx src/routes/announcements.test.ts && tsx src/routes/admin.test.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "wrangler d1 migrations apply vnext-db --local",
+    "db:migrate:prod": "wrangler d1 migrations apply vnext-db --remote",
+    "db:migrate:staging": "wrangler d1 migrations apply vnext-db-staging --remote --env staging"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.8.0",
+    "@vnext/shared": "workspace:*",
+    "arctic": "^3.7.0",
+    "drizzle-orm": "^0.38.4",
+    "hono": "^4.12.23",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241230.0",
+    "drizzle-kit": "^0.30.2",
+    "tsx": "^4.22.3",
+    "typescript": "^5.7.2",
+    "wrangler": "^4.94.0"
+  }
+}

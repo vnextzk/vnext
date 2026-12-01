@@ -1,0 +1,17 @@
+{
+  "rules": [
+    {
+      "allowed_origins": [
+        "https://vibea.cc",
+        "https://admin.vibea.cc",
+        "https://vnext-web-staging.pages.dev",
+        "https://vnext-admin-staging.pages.dev",
+        "http://localhost:5173",
+        "http://localhost:5174"
+      ],
+      "allowed_methods": ["PUT"],
+      "allowed_headers": ["content-type"],
+      "max_age_seconds": 3600
+    }
+  ]
+}

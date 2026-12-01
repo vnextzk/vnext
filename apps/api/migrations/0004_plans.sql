@@ -1,0 +1,100 @@
+CREATE TABLE `plans` (
+	`id` text PRIMARY KEY NOT NULL,
+	`code` text NOT NULL,
+	`name` text NOT NULL,
+	`description` text,
+	`price_cents` integer DEFAULT 0 NOT NULL,
+	`currency` text DEFAULT 'USD' NOT NULL,
+	`billing_period` text DEFAULT 'none' NOT NULL,
+	`project_limit` integer NOT NULL,
+	`deploys_per_day` integer NOT NULL,
+	`upload_max_bytes` integer NOT NULL,
+	`unpacked_max_bytes` integer NOT NULL,
+	`max_file_count` integer NOT NULL,
+	`max_single_file_bytes` integer NOT NULL,
+	`deployment_keep_count` integer NOT NULL,
+	`logs_retention_days` integer NOT NULL,
+	`allow_rollback` integer DEFAULT false NOT NULL,
+	`allow_custom_subdomain` integer DEFAULT false NOT NULL,
+	`show_attribution_badge` integer DEFAULT true NOT NULL,
+	`sort_order` integer DEFAULT 0 NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `uniq_plans_code` ON `plans` (`code`);--> statement-breakpoint
+CREATE INDEX `idx_plans_sort` ON `plans` (`sort_order`);--> statement-breakpoint
+ALTER TABLE `users` ADD `plan_id` text DEFAULT 'plan_free' NOT NULL;
+--> statement-breakpoint
+INSERT INTO `plans` (
+	`id`,
+	`code`,
+	`name`,
+	`description`,
+	`price_cents`,
+	`currency`,
+	`billing_period`,
+	`project_limit`,
+	`deploys_per_day`,
+	`upload_max_bytes`,
+	`unpacked_max_bytes`,
+	`max_file_count`,
+	`max_single_file_bytes`,
+	`deployment_keep_count`,
+	`logs_retention_days`,
+	`allow_rollback`,
+	`allow_custom_subdomain`,
+	`show_attribution_badge`,
+	`sort_order`,
+	`created_at`,
+	`updated_at`
+)
+VALUES
+	(
+		'plan_free',
+		'free',
+		'免费版',
+		'适合原型和个人项目',
+		0,
+		'USD',
+		'none',
+		3,
+		20,
+		52428800,
+		104857600,
+		1000,
+		104857600,
+		1,
+		7,
+		false,
+		false,
+		true,
+		10,
+		unixepoch('subsec') * 1000,
+		unixepoch('subsec') * 1000
+	),
+	(
+		'plan_pro',
+		'pro',
+		'Pro',
+		'适合高频部署和需要回滚的项目',
+		2400,
+		'USD',
+		'monthly',
+		20,
+		120,
+		209715200,
+		524288000,
+		5000,
+		524288000,
+		5,
+		30,
+		true,
+		true,
+		false,
+		20,
+		unixepoch('subsec') * 1000,
+		unixepoch('subsec') * 1000
+	);
+--> statement-breakpoint
+UPDATE `users` SET `plan_id` = CASE `plan` WHEN 'pro' THEN 'plan_pro' ELSE 'plan_free' END;

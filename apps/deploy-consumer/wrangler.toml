@@ -1,0 +1,122 @@
+name = "vnext-deploy-consumer"
+main = "src/index.ts"
+compatibility_date = "2026-05-26"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vnext-db"
+database_id = "38a82388-3f18-44ef-872a-80110b321535"
+
+[[r2_buckets]]
+binding = "TEMP_BUCKET"
+bucket_name = "vnext-temp"
+
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "vnext-assets"
+
+[[kv_namespaces]]
+binding = "ROUTES"
+id = "edb225d2a710443cb6aea8abfb75fd4d"
+
+[[kv_namespaces]]
+binding = "CONFIG"
+id = "b4999e861261466db5333c66cfb7cb55"
+
+[[queues.consumers]]
+queue = "vnext-deploy"
+max_batch_size = 1
+max_batch_timeout = 5
+
+[[queues.consumers]]
+queue = "vnext-deploy-pro"
+max_batch_size = 1
+max_batch_timeout = 5
+
+[[queues.consumers]]
+queue = "vnext-deploy-large"
+max_batch_size = 1
+max_batch_timeout = 5
+
+[[queues.producers]]
+binding = "MAINTENANCE_QUEUE"
+queue = "vnext-maintenance"
+
+[[queues.producers]]
+binding = "ROUTE_MAINTENANCE_QUEUE"
+queue = "vnext-route-maintenance"
+
+[[queues.producers]]
+binding = "ASSET_MAINTENANCE_QUEUE"
+queue = "vnext-asset-maintenance"
+
+[[durable_objects.bindings]]
+name = "PROJECT_LOCK_DO"
+class_name = "ProjectLockDO"
+script_name = "vnext-api"
+
+[vars]
+APP_BASE_DOMAIN = "vnxt.cc"
+BLOCKED_CONTENT_TERMS = ""
+
+# ---- Staging Environment ----
+
+[env.staging]
+name = "vnext-deploy-consumer-staging"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "vnext-db-staging"
+database_id = "f6c15c6a-9b48-49ce-b262-8ec8cf58a295"
+
+[[env.staging.r2_buckets]]
+binding = "TEMP_BUCKET"
+bucket_name = "vnext-temp-staging"
+
+[[env.staging.r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "vnext-assets-staging"
+
+[[env.staging.kv_namespaces]]
+binding = "ROUTES"
+id = "a2ad9a5779554efebc029d21a08a1735"
+
+[[env.staging.kv_namespaces]]
+binding = "CONFIG"
+id = "89a92762ea7540afb6d3f124986748c8"
+
+[[env.staging.queues.consumers]]
+queue = "vnext-deploy-staging"
+max_batch_size = 1
+max_batch_timeout = 5
+
+[[env.staging.queues.consumers]]
+queue = "vnext-deploy-pro-staging"
+max_batch_size = 1
+max_batch_timeout = 5
+
+[[env.staging.queues.consumers]]
+queue = "vnext-deploy-large-staging"
+max_batch_size = 1
+max_batch_timeout = 5
+
+[[env.staging.queues.producers]]
+binding = "MAINTENANCE_QUEUE"
+queue = "vnext-maintenance-staging"
+
+[[env.staging.queues.producers]]
+binding = "ROUTE_MAINTENANCE_QUEUE"
+queue = "vnext-route-maintenance-staging"
+
+[[env.staging.queues.producers]]
+binding = "ASSET_MAINTENANCE_QUEUE"
+queue = "vnext-asset-maintenance-staging"
+
+[[env.staging.durable_objects.bindings]]
+name = "PROJECT_LOCK_DO"
+class_name = "ProjectLockDO"
+script_name = "vnext-api-staging"
+
+[env.staging.vars]
+APP_BASE_DOMAIN = "viben.cc"
+BLOCKED_CONTENT_TERMS = ""

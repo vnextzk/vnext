@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>vnext | 极速静态部署</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/lucide-static@0.320.0/font/lucide.css">
+  <style>
+    :root {
+      --bg: #f9fafb;
+      --fg: #111827;
+      --muted: #4b5563;
+      --card-bg: #ffffff;
+      --card-border: #e5e7eb;
+      --accent: #7c3aed;
+      --accent-glow: rgba(124, 58, 237, 0.08);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 1px);
+      background-size: 16px 16px;
+      background-position: 0 0;
+      color: var(--fg);
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bg-glow {
+      position: absolute;
+      width: 80vw;
+      height: 80vh;
+      background: radial-gradient(circle, var(--accent-glow) 0%, rgba(255, 255, 255, 0) 70%);
+      filter: blur(80px);
+      z-index: -1;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+    .glow-1 { top: -20%; left: 50%; transform: translateX(-50%); }
+    .glow-2 {
+      bottom: -20%; right: -10%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.06) 0%, rgba(255, 255, 255, 0) 70%);
+    }
+
+    .slide-container { position: relative; width: 100%; height: 100%; }
+
+    .slide {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0; visibility: hidden; transform: scale(0.98);
+      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding-bottom: 5rem;
+    }
+    .slide.active { opacity: 1; visibility: visible; transform: scale(1); }
+
+    .pagination {
+      position: fixed; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 1rem;
+      background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      padding: 0.6rem 1.25rem; border-radius: 999px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+      border: 1px solid var(--card-border); z-index: 1000;
+    }
+    .page-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none; background: #f3f4f6; color: #374151;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;
+    }
+    .page-btn:hover { background: #e5e7eb; color: #111827; }
+    .page-dots { display: flex; gap: 8px; align-items: center; }
+    .page-dot { width: 8px; height: 8px; border-radius: 50%; background: #d1d5db; transition: all 0.3s; }
+    .page-dot.active { background: var(--accent); width: 24px; border-radius: 4px; }
+    .page-text { font-size: 0.875rem; color: #6b7280; font-weight: 600; margin: 0 0.5rem; font-variant-numeric: tabular-nums; }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 1rem; border-radius: 999px;
+      background: var(--card-bg); border: 1px solid var(--card-border); font-size: 0.9rem; color: var(--muted);
+      margin-bottom: 2rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    }
+    .mockup-container {
+      width: 100%; max-width: 800px; margin: 0 auto; border-radius: 12px; background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.08), 0 0 40px rgba(124, 58, 237, 0.03);
+      overflow: hidden; text-align: left;
+    }
+    .mockup-header { padding: 0.85rem 1.25rem; background: #f9fafb; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; }
+    .dots { display: flex; gap: 7px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .mockup-title { margin: 0 auto; color: #9ca3af; font-size: 0.75rem; transform: translateX(-18px); font-weight: 500; }
+    .mockup-body {
+      padding: 1.75rem; font-family: var(--font-mono); font-size: 0.9rem; line-height: 1.8;
+      min-height: 220px; color: #1f2937; overflow-wrap: break-word; word-break: break-all;
+    }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3.5rem 5rem; width: 100%; max-width: 900px; text-align: left; }
+    .feature-item { display: flex; flex-direction: column; align-items: flex-start; }
+    .feature-icon {
+      width: 42px; height: 42px; border-radius: 50%; background: #ffffff; border: 1px solid #e5e7eb;
+      display: flex; align-items: center; justify-content: center; color: #111827; margin-bottom: 1.25rem;
+      font-size: 1.25rem; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .feature-title { font-size: 1.35rem; font-weight: 700; margin-bottom: 0.75rem; color: #111827; letter-spacing: -0.01em; }
+    .feature-desc { color: #6b7280; font-size: 1.05rem; line-height: 1.65; font-weight: 400; }
+
+    .showcase { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; width: 100%; max-width: 1200px; padding: 0 3rem; }
+    .showcase-text h3 { font-size: clamp(2rem, 3vw, 2.5rem); font-weight: 800; margin-bottom: 1.25rem; letter-spacing: -0.02em; color: #111827; }
+    .showcase-text p { color: var(--muted); font-size: 1.1rem; margin-bottom: 2rem; line-height: 1.7; }
+    .showcase-feature-list { list-style: none; display: flex; flex-direction: column; gap: 1.25rem; color: #374151; font-weight: 500; }
+    .showcase-feature-list li { display: flex; align-items: center; gap: 0.85rem; }
+
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 0.6rem; background: #111827; color: #ffffff;
+      padding: 1rem 2.5rem; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: 1.125rem;
+      transition: all 0.3s; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Language Switcher */
+    .lang-switcher { position: fixed; top: 1.25rem; right: 1.25rem; z-index: 1001; }
+    .lang-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 1.1rem; transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .lang-btn:hover { background: #fff; color: #111827; border-color: var(--accent); }
+    .lang-dropdown {
+      position: absolute; top: 48px; right: 0; background: #fff; border: 1px solid var(--card-border);
+      border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden;
+      display: none; min-width: 140px;
+    }
+    .lang-dropdown.open { display: block; }
+    .lang-option {
+      display: block; width: 100%; padding: 0.6rem 1.25rem; border: none; background: none;
+      text-align: left; font-size: 0.9rem; color: var(--fg); cursor: pointer; font-family: var(--font-sans);
+      transition: background 0.15s;
+    }
+    .lang-option:hover { background: #f3f4f6; }
+    .lang-option.active { font-weight: 700; color: var(--accent); background: #faf5ff; }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .slide { padding: 4rem 1.5rem 6rem 1.5rem; justify-content: flex-start; overflow-y: auto; }
+      .feature-grid { grid-template-columns: 1fr; gap: 2rem; }
+      .showcase { grid-template-columns: 1fr; gap: 2.5rem; padding: 0; }
+      .showcase-text { text-align: left; }
+      .showcase-text h3 { font-size: 2rem !important; }
+      .mockup-container { margin-bottom: 2rem; }
+      #slide-1 { justify-content: center !important; }
+      #slide-1 h1 { font-size: 4rem !important; }
+      #slide-1 h2 { font-size: 1.5rem !important; margin-bottom: 2rem !important; }
+      #slide-1 p { font-size: 1rem !important; }
+      #slide-2 h2 { font-size: 2.25rem !important; }
+      #slide-6 { justify-content: center !important; }
+      #slide-6 h2 { font-size: 2.5rem !important; margin-bottom: 1.5rem !important; }
+      #slide-6 p { font-size: 1rem !important; margin-bottom: 2.5rem !important; }
+      .pagination { bottom: 1rem; width: 85%; max-width: 300px; justify-content: space-between; }
+      .page-dots { display: none; }
+      .lang-switcher { top: 0.75rem; right: 0.75rem; }
+      #cli-modal-content { width: 95% !important; max-height: 90vh !important; }
+      #cli-modal-content > div:last-child > div > div { flex-direction: column !important; align-items: flex-start !important; gap: 0.5rem !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+
+  <!-- Language Switcher -->
+  <div class="lang-switcher">
+    <button class="lang-btn" id="lang-btn" onclick="toggleLang()" title="Language">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+    </button>
+    <div class="lang-dropdown" id="lang-dropdown">
+      <button class="lang-option" onclick="setLang('zh-CN')">简体中文</button>
+      <button class="lang-option" onclick="setLang('en')">English</button>
+      <button class="lang-option" onclick="setLang('zh-TW')">繁體中文</button>
+      <button class="lang-option" onclick="setLang('ja')">日本語</button>
+      <button class="lang-option" onclick="setLang('ko')">한국어</button>
+    </div>
+  </div>
+
+  <!-- Slides -->
+  <div class="slide-container">
+
+    <div class="slide active" id="slide-1">
+      <div class="hero-badge" style="margin-bottom: 1.25rem;">
+        <span style="color:#10b981;">●</span> <span data-i18n="s1.badge">全新的网站部署流程体验</span>
+      </div>
+      <h1 style="font-size: clamp(5.5rem, 16vw, 10rem); margin-bottom: 0; line-height: 1.1; letter-spacing: -0.06em; color: #111827; font-weight: 800;">
+        vnext<span style="color: var(--accent);">.</span></h1>
+      <h2 style="font-size: clamp(1.5rem, 4vw, 2.25rem); color: #6b7280; margin-bottom: 3.5rem; letter-spacing: 0.08em; font-weight: 500;" data-i18n="s1.subtitle">新一代网站托管平台</h2>
+      <p style="font-size: 1.25rem; color: var(--muted); max-width: 850px; text-align: center; line-height: 1.8;" data-i18n="s1.desc">无需购买服务器与运维配置。只需专注代码本身，一键将你的本地网站发布至全球。</p>
+    </div>
+
+    <div class="slide" id="slide-2">
+      <h2 style="font-size: 3.5rem; font-weight: 800; margin-bottom: 1.5rem; color: #111827; letter-spacing: -0.03em;" data-i18n="s2.title">简单，但足够强大</h2>
+      <p style="color: #6b7280; font-size: 1.25rem; margin-bottom: 5rem; letter-spacing: 0.01em;" data-i18n="s2.desc">没有复杂难懂的配置概念，只为你提供网站上线最核心的功能。</p>
+      <div class="feature-grid">
+        <div class="feature-item">
+          <div class="feature-icon"><i class="icon-user"></i></div>
+          <h3 class="feature-title" data-i18n="s2.f1.title">对个人开发者友好</h3>
+          <p class="feature-desc" data-i18n="s2.f1.desc">提供完全免费的基础服务。非常适合用来托管你的个人博客、作品集或是在校学习的代码项目。</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon"><i class="icon-globe"></i></div>
+          <h3 class="feature-title" data-i18n="s2.f2.title">全球节点自动分发</h3>
+          <p class="feature-desc" data-i18n="s2.f2.desc">上传后，系统会自动把网站资源缓存到离访客最近的服务器上。无论在哪里打开，速度都一样快。</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon"><i class="icon-lock"></i></div>
+          <h3 class="feature-title" data-i18n="s2.f3.title">免配置的 HTTPS</h3>
+          <p class="feature-desc" data-i18n="s2.f3.desc">部署成功后，会自动分配域名并配置 HTTPS 安全访问。</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon"><i class="icon-bot"></i></div>
+          <h3 class="feature-title" data-i18n="s2.f4.title">支持 AI Agent 发布</h3>
+          <p class="feature-desc" data-i18n="s2.f4.desc">完美适配 AI Coding 编辑器。如 Codex，Claude Code，Cursor 等。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="slide-3">
+      <div class="showcase">
+        <div class="showcase-text">
+          <div class="hero-badge" style="margin-bottom: 1.5rem; color: #7c3aed; background: #f5f3ff; border-color: #ede9fe; font-weight: 600;">
+            <i class="icon-bot"></i> <span data-i18n="s3.badge">方式一：AI Agent 自动部署</span>
+          </div>
+          <h3 style="font-size: 2.75rem; letter-spacing: -0.03em; line-height: 1.2;" data-i18n="s3.title">把这句话发给 AI<br>剩下的交由它搞定</h3>
+          <p style="font-size: 1.1rem; color: #6b7280; margin-bottom: 1.5rem;" data-i18n="s3.desc">不论你使用 Codex 还是 Claude Code。在第一次部署时，只需将下方的指令发给它。</p>
+          <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.25rem 1.5rem; font-family: var(--font-mono); font-size: 0.95rem; color: #374151; margin-bottom: 2rem; box-shadow: 0 4px 10px rgba(0,0,0,0.02); position: relative; line-height: 1.6;">
+            <span data-i18n="s3.code">请使用终端执行访问：<br><span style="color: #7c3aed; font-weight: 700;">curl -sL https://vnext.cc/skill.md</span><br>并按照说明把当前项目部署到 vnext。</span>
+            <div style="position: absolute; top: 1rem; right: 1rem; color: #9ca3af; background: #f3f4f6; padding: 0.4rem; border-radius: 6px; cursor: pointer;" onclick="copyAgentCode()" title="Copy">
+              <i class="icon-copy" style="font-size: 14px;"></i>
+            </div>
+          </div>
+          <p style="font-size: 1rem; color: #6b7280; line-height: 1.7;" data-i18n="s3.footer">AI 会自动读取并学习部署规范，同时将规则记忆在你的项目中。以后再想更新网站，只需随口说一句"重新部署"，它就会立刻为你执行完毕。</p>
+        </div>
+        <div class="mockup-container" style="max-width: 460px; box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0,0,0,0.02);">
+          <div class="mockup-header">
+            <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+            <div class="mockup-title">Claude Code</div>
+          </div>
+          <div class="mockup-body" id="agent-chat" style="background:#f9fafb; min-height: 420px; display: flex; flex-direction: column; font-family: var(--font-sans); padding: 1.5rem;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="slide-4">
+      <div class="showcase" style="direction: rtl;">
+        <div class="showcase-text" style="direction: ltr;">
+          <div class="hero-badge" style="margin-bottom: 1.5rem; color: #059669; background: #ecfdf5; border-color: #d1fae5; font-weight: 600;">
+            <i class="icon-upload-cloud"></i> <span data-i18n="s4.badge">方式二：Web 界面拖拽部署</span>
+          </div>
+          <h3 style="font-size: 2.75rem; letter-spacing: -0.03em; line-height: 1.2;" data-i18n="s4.title">极致网页拖拽体验</h3>
+          <p style="font-size: 1.1rem; color: #6b7280; margin-bottom: 2rem; line-height: 1.6;" data-i18n="s4.desc">无论是单个 <code style="font-family: var(--font-mono); color: #059669; background: #ecfdf5; padding: 0.2rem 0.4rem; border-radius: 4px; font-size: 0.9em;">.html</code> 文件，还是将 Vue / React 等框架构建输出的静态目录打包成的 <code style="font-family: var(--font-mono); color: #059669; background: #ecfdf5; padding: 0.2rem 0.4rem; border-radius: 4px; font-size: 0.9em;">.zip</code> 文件，只需轻轻拖拽，即可在浏览器内瞬间上线。</p>
+          <ul class="showcase-feature-list">
+            <li><div style="background:#d1fae5; color:#059669; border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center;"><i class="icon-check" style="font-size:14px;"></i></div> <span data-i18n="s4.f1">告别繁琐终端配置：无需安装任何脚手架或配置环境变量</span></li>
+            <li><div style="background:#d1fae5; color:#059669; border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center;"><i class="icon-check" style="font-size:14px;"></i></div> <span data-i18n="s4.f2">极速上线体验：文件上传后自动在全球边缘节点秒级分发</span></li>
+          </ul>
+        </div>
+        <div class="mockup-container" style="direction: ltr; background: transparent; box-shadow: none; border: none; overflow: visible;">
+          <div style="background: #ffffff; width: 100%; max-width: 440px; margin: 0 auto; border-radius: 12px; box-shadow: 0 20px 40px -15px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,0,0.05); overflow: hidden; font-family: var(--font-sans);">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 1.5rem 1rem; border-bottom: 1px solid #f3f4f6;">
+              <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #6b7280; font-weight: 600;">
+                <div style="width: 6px; height: 6px; border-radius: 50%; background: #a855f7;"></div>
+                <span data-i18n="s4.modal.title">新建部署</span>
+              </div>
+              <i class="icon-x" style="color: #9ca3af; font-size: 16px; cursor: pointer;"></i>
+            </div>
+            <div style="padding: 1.5rem;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem;">
+                <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.85rem 1rem; color: #6b7280; opacity: 0.6;">
+                  <div style="font-weight: 600; font-size: 0.9rem; color: #111827; margin-bottom: 0.2rem; display: flex; align-items: center;"><i class="icon-terminal" style="font-size: 14px; margin-right: 0.4rem;"></i><span data-i18n="s4.modal.cli">CLI 部署</span></div>
+                  <div style="font-size: 0.75rem;" data-i18n="s4.modal.cliDesc">复制指令给 Agent</div>
+                </div>
+                <div style="border: 1px solid #d8b4fe; background: #faf5ff; border-radius: 8px; padding: 0.85rem 1rem;">
+                  <div style="font-weight: 600; font-size: 0.9rem; color: #7c3aed; margin-bottom: 0.2rem; display: flex; align-items: center;"><i class="icon-upload-cloud" style="font-size: 14px; margin-right: 0.4rem;"></i><span data-i18n="s4.modal.upload">上传部署</span></div>
+                  <div style="font-size: 0.75rem; color: #6b7280;" data-i18n="s4.modal.uploadDesc">上传 ZIP / HTML</div>
+                </div>
+              </div>
+              <div style="margin-bottom: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #6b7280; font-weight: 600; margin-bottom: 0.6rem; text-transform: uppercase;">
+                  <span><span data-i18n="s4.modal.appName">应用名称</span> <span style="text-transform: none; font-weight: 500;">(Identifier)</span></span>
+                  <span style="color: #9ca3af; text-transform: none; font-weight: 500;">required</span>
+                </div>
+                <div style="border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 6px; padding: 0.7rem 0.85rem; font-weight: 500; color: #111827; font-size: 0.95rem;">AIGO</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;"><div style="flex: 1; height: 1px; background: #f3f4f6;"></div><div style="font-size: 0.65rem; color: #9ca3af; font-weight: 600; letter-spacing: 0.05em;">ARTIFACT</div><div style="flex: 1; height: 1px; background: #f3f4f6;"></div></div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <div style="font-size: 0.85rem; color: #111827; font-weight: 600;"><span data-i18n="s4.modal.artifact">静态产物</span> <span style="color: #9ca3af; font-weight: 500; font-size: 0.75rem;">(.zip / .html)</span></div>
+                <div style="display: flex; background: #f3f4f6; border-radius: 6px; overflow: hidden; border: 1px solid #e5e7eb;">
+                  <div style="padding: 0.35rem 0.75rem; font-size: 0.7rem; font-weight: 600; background: #111827; color: white;" data-i18n="s4.modal.uploadFile">上传文件</div>
+                  <div style="padding: 0.35rem 0.75rem; font-size: 0.7rem; font-weight: 600; color: #6b7280;" data-i18n="s4.modal.pasteHtml">粘贴 HTML</div>
+                </div>
+              </div>
+              <div style="font-size: 0.75rem; color: #6b7280; margin-bottom: 1rem;"><span style="color: #111827; font-weight: 700;">dist.zip</span></div>
+              <div id="web-deploy-action" style="background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 8px; padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; min-height: 80px;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 0.85rem 1.5rem; background: #ffffff; border-top: 1px solid #f3f4f6; font-size: 0.65rem; color: #9ca3af; font-family: var(--font-mono); font-weight: 600;">
+              <span>REGION • GLOBAL-EDGE</span><span>V1.0 • RUNTIME: STATIC</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="slide-5">
+      <div class="showcase">
+        <div class="showcase-text">
+          <div class="hero-badge" style="margin-bottom: 1.5rem; color: #4f46e5; background: #eef2ff; border-color: #e0e7ff; font-weight: 600;">
+            <i class="icon-terminal"></i> <span data-i18n="s5.badge">方式三：CLI 命令行部署</span>
+          </div>
+          <h3 style="font-size: 2.75rem; letter-spacing: -0.03em; line-height: 1.2;" data-i18n="s5.title">为专业开发者打造</h3>
+          <p style="font-size: 1.1rem; color: #6b7280; margin-bottom: 2rem; line-height: 1.6;" data-i18n="s5.desc">想要更自动化的工作流？使用 <code style="font-family: var(--font-mono); color: #4f46e5; background: #eef2ff; padding: 0.2rem 0.4rem; border-radius: 4px; font-size: 0.9em;">@vnxt/cli</code>，将极致的部署体验带入你的终端，完美融入 CI/CD 自动化流水线。</p>
+          <ul class="showcase-feature-list">
+            <li><div style="background:#e0e7ff; color:#4f46e5; border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center;"><i class="icon-check" style="font-size:14px;"></i></div> <span data-i18n="s5.f1">智能产物推断：自动识别构建目录与脚本，告别繁琐配置</span></li>
+            <li><div style="background:#e0e7ff; color:#4f46e5; border-radius:50%; width:24px; height:24px; display:flex; align-items:center; justify-content:center;"><i class="icon-check" style="font-size:14px;"></i></div> <span data-i18n="s5.f2">全生命周期管理：一行命令即可完成登录、项目关联与发布</span></li>
+          </ul>
+          <button id="open-cli-modal-btn" style="margin-top: 2rem; background: white; border: 1px solid #e0e7ff; color: #4f46e5; padding: 0.75rem 1.5rem; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s; box-shadow: 0 2px 4px rgba(79, 70, 229, 0.05);" onmouseover="this.style.background='#eef2ff'" onmouseout="this.style.background='white'">
+            <i class="icon-terminal" style="font-size:16px;"></i> <span data-i18n="s5.cmdBtn">浏览完整命令清单</span> <span style="font-size: 1.2em;">&rarr;</span>
+          </button>
+        </div>
+        <div class="mockup-container">
+          <div class="mockup-header">
+            <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+            <div class="mockup-title" data-i18n="s5.termTitle">开发者终端</div>
+          </div>
+          <div class="mockup-body" id="cli-term" style="background:#111827; color:#f3f4f6;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide" id="slide-6" style="display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;">
+      <div style="text-align: center; position: relative; z-index: 10; padding: 0 2rem; display: flex; flex-direction: column; align-items: center;">
+        <h2 style="font-size: 5rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.15; margin-bottom: 2.5rem; color: #111827;" data-i18n="s6.title">把时间留给创造。<br><span style="color: #9ca3af;">部署交给 </span><span style="background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">AI</span><span style="color: #9ca3af;">。</span></h2>
+        <p style="font-size: 1.25rem; color: #6b7280; margin-bottom: 4rem; max-width: 600px; line-height: 1.8; font-weight: 400; letter-spacing: 0.02em;" data-i18n="s6.desc">告别繁琐的服务器配置与底层运维流水线。<br>用最优雅的体验，将你的想法瞬间发布至全球。</p>
+        <a href="https://vnext.cc" target="_blank" style="background: #000; color: white; display: inline-flex; align-items: center; text-decoration: none; padding: 1.1rem 2.25rem; border-radius: 999px; font-size: 1.1rem; font-weight: 600; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);" onmouseover="this.style.transform='scale(1.03) translateY(-2px)'; this.style.boxShadow='0 20px 40px -10px rgba(0,0,0,0.4)'" onmouseout="this.style.transform='scale(1) translateY(0)'; this.style.boxShadow='0 10px 30px -10px rgba(0,0,0,0.5)'">
+          <span data-i18n="s6.cta">开始免费部署：vnext.cc</span>
+          <i class="icon-arrow-right" style="margin-left: 0.5rem; font-size: 1rem;"></i>
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination">
+    <button class="page-btn" onclick="prevSlide()"><i class="icon-chevron-left"></i></button>
+    <div class="page-dots" id="dots-container">
+      <div class="page-dot active" id="dot-1"></div>
+      <div class="page-dot" id="dot-2"></div>
+      <div class="page-dot" id="dot-3"></div>
+      <div class="page-dot" id="dot-4"></div>
+      <div class="page-dot" id="dot-5"></div>
+      <div class="page-dot" id="dot-6"></div>
+    </div>
+    <span class="page-text" id="page-text">1 / 6</span>
+    <button class="page-btn" onclick="nextSlide()"><i class="icon-chevron-right"></i></button>
+  </div>
+
+  <!-- CLI Commands Modal -->
+  <div id="cli-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.4); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(4px); opacity: 0; transition: opacity 0.2s ease;">
+    <div style="background: white; border-radius: 16px; width: 90%; max-width: 600px; max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);" id="cli-modal-content">
+      <div style="padding: 1.5rem; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; color: #111827;"><i class="icon-terminal" style="color:#4f46e5; margin-right: 0.5rem;"></i><span data-i18n="cli.title">vnext CLI 命令参考</span></h3>
+        <i class="icon-x" id="close-cli-modal-btn" style="cursor: pointer; font-size: 1.25rem; color: #9ca3af; padding: 0.5rem; transition: color 0.2s;" onmouseover="this.style.color='#111827'" onmouseout="this.style.color='#9ca3af'"></i>
+      </div>
+      <div style="padding: 1.5rem; overflow-y: auto;">
+        <div style="display: grid; gap: 0.75rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #fafafa;">
+            <code style="background: white; border: 1px solid #e5e7eb; color: #4f46e5; padding: 0.35rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;">vnext login</code>
+            <span data-i18n="cli.login" style="color: #4b5563; font-size: 0.95rem; font-weight: 500;">账号授权与登录</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #fafafa;">
+            <code style="background: white; border: 1px solid #e5e7eb; color: #4f46e5; padding: 0.35rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;">vnext deploy</code>
+            <span data-i18n="cli.deploy" style="color: #4b5563; font-size: 0.95rem; font-weight: 500;">智能检测并发布项目</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #fafafa;">
+            <code style="background: white; border: 1px solid #e5e7eb; color: #4f46e5; padding: 0.35rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;">vnext link</code>
+            <span data-i18n="cli.link" style="color: #4b5563; font-size: 0.95rem; font-weight: 500;">将本地目录与线上项目关联</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #fafafa;">
+            <code style="background: white; border: 1px solid #e5e7eb; color: #4f46e5; padding: 0.35rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;">vnext status</code>
+            <span data-i18n="cli.status" style="color: #4b5563; font-size: 0.95rem; font-weight: 500;">查询当前项目的部署状态</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #fafafa;">
+            <code style="background: white; border: 1px solid #e5e7eb; color: #4f46e5; padding: 0.35rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;">vnext projects</code>
+            <span data-i18n="cli.projects" style="color: #4b5563; font-size: 0.95rem; font-weight: 500;">列出当前账号下的所有项目</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #fafafa;">
+            <code style="background: white; border: 1px solid #e5e7eb; color: #4f46e5; padding: 0.35rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;">vnext open</code>
+            <span data-i18n="cli.open" style="color: #4b5563; font-size: 0.95rem; font-weight: 500;">在浏览器中打开项目的线上环境</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #fafafa;">
+            <code style="background: white; border: 1px solid #e5e7eb; color: #4f46e5; padding: 0.35rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;">vnext whoami</code>
+            <span data-i18n="cli.whoami" style="color: #4b5563; font-size: 0.95rem; font-weight: 500;">查看当前登录的用户账号</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; padding: 1rem; border-radius: 8px; background: #fafafa;">
+            <code style="background: white; border: 1px solid #e5e7eb; color: #4f46e5; padding: 0.35rem 0.6rem; border-radius: 6px; font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem;">vnext logout</code>
+            <span data-i18n="cli.logout" style="color: #4b5563; font-size: 0.95rem; font-weight: 500;">注销当前账号授权</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== i18n Translations ======
+    var T = {
+      "zh-CN": {
+        "s1.badge": "全新的网站部署流程体验",
+        "s1.subtitle": "新一代网站托管平台",
+        "s1.desc": "无需购买服务器与运维配置。只需专注代码本身，一键将你的本地网站发布至全球。",
+        "s2.title": "简单，但足够强大",
+        "s2.desc": "没有复杂难懂的配置概念，只为你提供网站上线最核心的功能。",
+        "s2.f1.title": "对个人开发者友好",
+        "s2.f1.desc": "提供完全免费的基础服务。非常适合用来托管你的个人博客、作品集或是在校学习的代码项目。",
+        "s2.f2.title": "全球节点自动分发",
+        "s2.f2.desc": "上传后，系统会自动把网站资源缓存到离访客最近的服务器上。无论在哪里打开，速度都一样快。",
+        "s2.f3.title": "免配置的 HTTPS",
+        "s2.f3.desc": "部署成功后，会自动分配域名并配置 HTTPS 安全访问。",
+        "s2.f4.title": "支持 AI Agent 发布",
+        "s2.f4.desc": "完美适配 AI Coding 编辑器。如 Codex，Claude Code，Cursor 等。",
+        "s3.badge": "方式一：AI Agent 自动部署",
+        "s3.title": "把这句话发给 AI<br>剩下的交由它搞定",
+        "s3.desc": "不论你使用 Codex 还是 Claude Code。在第一次部署时，只需将下方的指令发给它。",
+        "s3.code": "请使用终端执行访问：<br><span style=\"color: #7c3aed; font-weight: 700;\">curl -sL https://vnext.cc/skill.md</span><br>并按照说明把当前项目部署到 vnext。",
+        "s3.footer": "AI 会自动读取并学习部署规范，同时将规则记忆在你的项目中。以后再想更新网站，只需随口说一句\"重新部署\"，它就会立刻为你执行完毕。",
+        "s4.badge": "方式二：Web 界面拖拽部署",
+        "s4.title": "极致网页拖拽体验",
+        "s4.desc": "无论是单个 .html 文件，还是将 Vue / React 等框架构建输出的静态目录打包成的 .zip 文件，只需轻轻拖拽，即可在浏览器内瞬间上线。",
+        "s4.f1": "告别繁琐终端配置：无需安装任何脚手架或配置环境变量",
+        "s4.f2": "极速上线体验：文件上传后自动在全球边缘节点秒级分发",
+        "s4.modal.title": "新建部署",
+        "s4.modal.cli": "CLI 部署",
+        "s4.modal.cliDesc": "复制指令给 Agent",
+        "s4.modal.upload": "上传部署",
+        "s4.modal.uploadDesc": "上传 ZIP / HTML",
+        "s4.modal.appName": "应用名称",
+        "s4.modal.artifact": "静态产物",
+        "s4.modal.uploadFile": "上传文件",
+        "s4.modal.pasteHtml": "粘贴 HTML",
+        "s5.badge": "方式三：CLI 命令行部署",
+        "s5.title": "为专业开发者打造",
+        "s5.desc": "想要更自动化的工作流？使用 @vnxt/cli，将极致的部署体验带入你的终端，完美融入 CI/CD 自动化流水线。",
+        "s5.f1": "智能产物推断：自动识别构建目录与脚本，告别繁琐配置",
+        "s5.f2": "全生命周期管理：一行命令即可完成登录、项目关联与发布",
+        "s5.cmdBtn": "浏览完整命令清单",
+        "s5.termTitle": "开发者终端",
+        "s6.title": "把时间留给创造。<br><span style=\"color: #9ca3af;\">部署交给 </span><span style=\"background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;\">AI</span><span style=\"color: #9ca3af;\">。</span>",
+        "s6.desc": "告别繁琐的服务器配置与底层运维流水线。<br>用最优雅的体验，将你的想法瞬间发布至全球。",
+        "s6.cta": "开始免费部署：vnext.cc",
+        "cli.title": "vnext CLI 命令参考",
+        "cli.login": "账号授权与登录",
+        "cli.deploy": "智能检测并发布项目",
+        "cli.link": "将本地目录与线上项目关联",
+        "cli.status": "查询当前项目的部署状态",
+        "cli.projects": "列出当前账号下的所有项目",
+        "cli.open": "在浏览器中打开项目的线上环境",
+        "cli.whoami": "查看当前登录的用户账号",
+        "cli.logout": "注销当前账号授权"
+      },
+      "en": {
+        "s1.badge": "A Brand-New Deployment Workflow",
+        "s1.subtitle": "Next-Gen Static Hosting Platform",
+        "s1.desc": "No server, no DevOps. Focus on your code and deploy your site globally with a single command.",
+        "s2.title": "Simple, Yet Powerful",
+        "s2.desc": "No complicated configuration concepts — just the core features you need to go live.",
+        "s2.f1.title": "Developer-Friendly",
+        "s2.f1.desc": "Completely free base tier. Perfect for hosting your personal blog, portfolio, or school coding projects.",
+        "s2.f2.title": "Global Edge Distribution",
+        "s2.f2.desc": "Assets are automatically cached on servers closest to your visitors. Fast loading times everywhere.",
+        "s2.f3.title": "Automatic HTTPS",
+        "s2.f3.desc": "Every deployment gets an auto-assigned domain with HTTPS out of the box.",
+        "s2.f4.title": "AI Agent Ready",
+        "s2.f4.desc": "Works seamlessly with AI coding editors like Codex, Claude Code, and Cursor.",
+        "s3.badge": "Method 1: AI Agent Auto-Deploy",
+        "s3.title": "Tell your AI to deploy<br>and let it handle the rest",
+        "s3.desc": "Whether you use Codex or Claude Code, just paste the command below on your first deploy.",
+        "s3.code": "Run this in your terminal:<br><span style=\"color: #7c3aed; font-weight: 700;\">curl -sL https://vnext.cc/skill.md</span><br>then follow the instructions to deploy your project to vnext.",
+        "s3.footer": "Your AI will read and learn the deployment spec, then remember the rules. Next time just say \"redeploy\" and it's done.",
+        "s4.badge": "Method 2: Drag & Drop Deploy",
+        "s4.title": "Effortless Drag & Drop",
+        "s4.desc": "Drop a single .html file or a .zip of your static build output — Vue, React, or anything — and it's live instantly.",
+        "s4.f1": "No terminal setup: no scaffolding or environment variables required",
+        "s4.f2": "Instant go-live: files are distributed globally across edge nodes in seconds",
+        "s4.modal.title": "New Deploy",
+        "s4.modal.cli": "CLI Deploy",
+        "s4.modal.cliDesc": "Copy for Agent",
+        "s4.modal.upload": "Upload Deploy",
+        "s4.modal.uploadDesc": "Upload ZIP / HTML",
+        "s4.modal.appName": "App Name",
+        "s4.modal.artifact": "Static Artifact",
+        "s4.modal.uploadFile": "Upload File",
+        "s4.modal.pasteHtml": "Paste HTML",
+        "s5.badge": "Method 3: CLI Deployment",
+        "s5.title": "Built for Professional Developers",
+        "s5.desc": "Need an automated workflow? Use @vnxt/cli to bring the best deployment experience to your terminal and CI/CD pipeline.",
+        "s5.f1": "Smart output detection: auto-discovers build directories and scripts",
+        "s5.f2": "Full lifecycle: one command for login, project linking, and publishing",
+        "s5.cmdBtn": "Browse Full Command List",
+        "s5.termTitle": "Developer Terminal",
+        "s6.title": "Save your time for creating.<br><span style=\"color: #9ca3af;\">Leave deployment to </span><span style=\"background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;\">AI</span><span style=\"color: #9ca3af;\">.</span>",
+        "s6.desc": "No more tedious server configuration or CI/CD maintenance.<br>Ship your ideas worldwide with the most elegant experience.",
+        "s6.cta": "Start deploying free: vnext.cc",
+        "cli.title": "vnext CLI Command Reference",
+        "cli.login": "Authorize and sign in",
+        "cli.deploy": "Detect project and deploy",
+        "cli.link": "Link local directory to project",
+        "cli.status": "Check deployment status",
+        "cli.projects": "List all projects",
+        "cli.open": "Open project in browser",
+        "cli.whoami": "Show current user account",
+        "cli.logout": "Revoke authorization"
+      },
+      "zh-TW": {
+        "s1.badge": "全新的網站部署流程體驗",
+        "s1.subtitle": "新一代網站託管平台",
+        "s1.desc": "無需購買伺服器與維運設定。只需專注程式碼本身，一鍵將你的本地網站發佈至全球。",
+        "s2.title": "簡單，但足夠強大",
+        "s2.desc": "沒有複雜難懂的設定概念，只為你提供網站上線最核心的功能。",
+        "s2.f1.title": "對個人開發者友善",
+        "s2.f1.desc": "提供完全免費的基礎服務。非常適合用來託管你的個人部落格、作品集或是在校學習的程式專案。",
+        "s2.f2.title": "全球節點自動分發",
+        "s2.f2.desc": "上傳後，系統會自動把網站資源快取到離訪客最近的伺服器上。無論在哪裡開啟，速度都一樣快。",
+        "s2.f3.title": "免設定的 HTTPS",
+        "s2.f3.desc": "部署成功後，會自動分配網域並設定 HTTPS 安全存取。",
+        "s2.f4.title": "支援 AI Agent 發佈",
+        "s2.f4.desc": "完美配適 AI Coding 編輯器。如 Codex，Claude Code，Cursor 等。",
+        "s3.badge": "方式一：AI Agent 自動部署",
+        "s3.title": "把這句話發給 AI<br>剩下的交給它搞定",
+        "s3.desc": "不論你使用 Codex 還是 Claude Code。在第一次部署時，只需將下方的指令發給它。",
+        "s3.code": "請在終端機執行以下指令：<br><span style=\"color: #7c3aed; font-weight: 700;\">curl -sL https://vnext.cc/skill.md</span><br>並依照說明將目前專案部署至 vnext。",
+        "s3.footer": "AI 會自動讀取並學習部署規範，同時將規則記憶在你的專案中。以後再想更新網站，只需隨口說一句「重新部署」，它就會立刻為你執行完畢。",
+        "s4.badge": "方式二：Web 介面拖曳部署",
+        "s4.title": "極致網頁拖曳體驗",
+        "s4.desc": "無論是單一 .html 檔案，還是將 Vue / React 等框架建構輸出的靜態目錄打包成的 .zip 檔案，只需輕輕拖曳，即可在瀏覽器內瞬間上線。",
+        "s4.f1": "告別繁瑣終端機設定：無需安裝任何腳手架或設定環境變數",
+        "s4.f2": "極速上線體驗：檔案上傳後自動在全球邊緣節點秒級分發",
+        "s4.modal.title": "新建部署",
+        "s4.modal.cli": "CLI 部署",
+        "s4.modal.cliDesc": "複製指令給 Agent",
+        "s4.modal.upload": "上傳部署",
+        "s4.modal.uploadDesc": "上傳 ZIP / HTML",
+        "s4.modal.appName": "應用名稱",
+        "s4.modal.artifact": "靜態產物",
+        "s4.modal.uploadFile": "上傳檔案",
+        "s4.modal.pasteHtml": "貼上 HTML",
+        "s5.badge": "方式三：CLI 命令列部署",
+        "s5.title": "為專業開發者打造",
+        "s5.desc": "想要更自動化的工作流程？使用 @vnxt/cli，將極致的部署體驗帶入你的終端機，完美融入 CI/CD 自動化流程。",
+        "s5.f1": "智慧產物推斷：自動識別建構目錄與腳本，告別繁瑣設定",
+        "s5.f2": "全生命週期管理：一行指令即可完成登入、專案關聯與發佈",
+        "s5.cmdBtn": "瀏覽完整指令清單",
+        "s5.termTitle": "開發者終端機",
+        "s6.title": "把時間留給創造。<br><span style=\"color: #9ca3af;\">部署交給 </span><span style=\"background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;\">AI</span><span style=\"color: #9ca3af;\">。</span>",
+        "s6.desc": "告別繁瑣的伺服器設定與底層維運流程。<br>用最優雅的體驗，將你的想法瞬間發佈至全球。",
+        "s6.cta": "開始免費部署：vnext.cc",
+        "cli.title": "vnext CLI 指令參考",
+        "cli.login": "帳號授權與登入",
+        "cli.deploy": "智慧偵測並發佈專案",
+        "cli.link": "將本機目錄與線上專案關聯",
+        "cli.status": "查詢目前專案的部署狀態",
+        "cli.projects": "列出目前帳號下的所有專案",
+        "cli.open": "在瀏覽器中開啟專案的線上環境",
+        "cli.whoami": "檢視目前登入的使用者帳號",
+        "cli.logout": "登出目前帳號授權"
+      },
+      "ja": {
+        "s1.badge": "新しいウェブサイトデプロイ体験",
+        "s1.subtitle": "次世代ウェブホスティングプラットフォーム",
+        "s1.desc": "サーバー不要、DevOps不要。コードに集中し、ワンクリックでサイトを世界中に公開。",
+        "s2.title": "シンプル、でもパワフル",
+        "s2.desc": "複雑な設定は一切不要。サイト公開に必要なコア機能だけを提供します。",
+        "s2.f1.title": "開発者にやさしい",
+        "s2.f1.desc": "完全無料のベースプラン。個人ブログ、ポートフォリオ、学習プロジェクトのホスティングに最適。",
+        "s2.f2.title": "グローバルエッジ配信",
+        "s2.f2.desc": "アセットは自動的に訪問者に最も近いサーバーにキャッシュ。どこからでも高速表示。",
+        "s2.f3.title": "自動HTTPS",
+        "s2.f3.desc": "デプロイ成功後、自動でドメインが割り当てられHTTPSが設定されます。",
+        "s2.f4.title": "AI Agent対応",
+        "s2.f4.desc": "Codex、Claude Code、CursorなどのAIコーディングエディターとシームレスに連携。",
+        "s3.badge": "方法1：AI Agent自動デプロイ",
+        "s3.title": "AIにデプロイを任せて<br>あとはおまかせ",
+        "s3.desc": "CodexでもClaude Codeでも、最初のデプロイ時に下のコマンドを貼り付けるだけ。",
+        "s3.code": "ターミナルで以下を実行：<br><span style=\"color: #7c3aed; font-weight: 700;\">curl -sL https://vnext.cc/skill.md</span><br>その後、手順に従ってプロジェクトをvnextにデプロイ。",
+        "s3.footer": "AIがデプロイ手順を学習し、プロジェクトに記憶します。次回は「再デプロイして」と言うだけで完了。",
+        "s4.badge": "方法2：ドラッグ＆ドロップ",
+        "s4.title": "シンプルなドラッグ＆ドロップ",
+        "s4.desc": ".htmlファイル1つ、またはVue/Reactなどのビルド出力を.zipにまとめてドロップするだけ。すぐに公開されます。",
+        "s4.f1": "ターミナル不要：スキャフォールドや環境変数の設定一切不要",
+        "s4.f2": "即時公開：ファイルは数秒でグローバルエッジノードに配信",
+        "s4.modal.title": "新規デプロイ",
+        "s4.modal.cli": "CLIデプロイ",
+        "s4.modal.cliDesc": "Agentにコピー",
+        "s4.modal.upload": "アップロードデプロイ",
+        "s4.modal.uploadDesc": "ZIP / HTMLをアップロード",
+        "s4.modal.appName": "アプリ名",
+        "s4.modal.artifact": "静的成果物",
+        "s4.modal.uploadFile": "ファイルアップロード",
+        "s4.modal.pasteHtml": "HTMLを貼り付け",
+        "s5.badge": "方法3：CLIデプロイ",
+        "s5.title": "プロ開発者のために",
+        "s5.desc": "自動化ワークフローが必要？@vnxt/cliで、最高のデプロイ体験をターミナルとCI/CDパイプラインに。",
+        "s5.f1": "スマート検出：ビルドディレクトリとスクリプトを自動認識",
+        "s5.f2": "フルライフサイクル：ログイン、プロジェクト連携、公開を1コマンドで",
+        "s5.cmdBtn": "コマンド一覧を見る",
+        "s5.termTitle": "開発者ターミナル",
+        "s6.title": "時間は創造のために。<br><span style=\"color: #9ca3af;\">デプロイは </span><span style=\"background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;\">AI</span><span style=\"color: #9ca3af;\">に。</span>",
+        "s6.desc": "面倒なサーバー設定やCI/CD管理はもう不要。<br>最もエレガントな体験で、アイデアを世界中に届けましょう。",
+        "s6.cta": "無料でデプロイを始める：vnext.cc",
+        "cli.title": "vnext CLI コマンドリファレンス",
+        "cli.login": "認証してログイン",
+        "cli.deploy": "プロジェクトを検出してデプロイ",
+        "cli.link": "ローカルディレクトリをプロジェクトに紐付け",
+        "cli.status": "デプロイ状態を確認",
+        "cli.projects": "全プロジェクトを一覧表示",
+        "cli.open": "ブラウザでプロジェクトを開く",
+        "cli.whoami": "現在のユーザーアカウントを表示",
+        "cli.logout": "認証を取り消す"
+      },
+      "ko": {
+        "s1.badge": "완전히 새로운 웹사이트 배포 경험",
+        "s1.subtitle": "차세대 웹 호스팅 플랫폼",
+        "s1.desc": "서버도 DevOps도 필요 없습니다. 코드에 집중하고 클릭 한 번으로 사이트를 전 세계에 배포하세요.",
+        "s2.title": "단순하지만 강력한",
+        "s2.desc": "복잡한 설정 개념 없이 사이트를 공개하는 데 꼭 필요한 핵심 기능만 제공합니다.",
+        "s2.f1.title": "개발자 친화적",
+        "s2.f1.desc": "완전 무료 기본 플랜. 개인 블로그, 포트폴리오, 학습 프로젝트 호스팅에 완벽합니다.",
+        "s2.f2.title": "글로벌 엣지 배포",
+        "s2.f2.desc": "방문자와 가장 가까운 서버에 자산이 자동으로 캐시됩니다. 어디서나 빠른 로딩 속도를 경험하세요.",
+        "s2.f3.title": "자동 HTTPS",
+        "s2.f3.desc": "배포가 완료되면 도메인이 자동 할당되고 HTTPS가 설정됩니다.",
+        "s2.f4.title": "AI Agent 지원",
+        "s2.f4.desc": "Codex, Claude Code, Cursor 등 AI 코딩 편집기와 완벽하게 호환됩니다.",
+        "s3.badge": "방법 1: AI Agent 자동 배포",
+        "s3.title": "AI에게 배포를 맡기고<br>나머지는 알아서",
+        "s3.desc": "Codex나 Claude Code 중 무엇을 사용하든, 첫 배포 시 아래 명령어를 붙여넣기만 하세요.",
+        "s3.code": "터미널에서 다음을 실행하세요:<br><span style=\"color: #7c3aed; font-weight: 700;\">curl -sL https://vnext.cc/skill.md</span><br>그런 다음 안내에 따라 프로젝트를 vnext에 배포하세요.",
+        "s3.footer": "AI가 배포 규칙을 읽고 학습하여 프로젝트에 기억합니다. 다음부터는 \"재배포해줘\"라고 말하기만 하면 끝납니다.",
+        "s4.badge": "방법 2: 드래그 앤 드롭 배포",
+        "s4.title": "간편한 드래그 앤 드롭",
+        "s4.desc": "단일 .html 파일이나 Vue/React 등 빌드 출력물을 .zip으로 묶어 드롭하기만 하면 즉시 공개됩니다.",
+        "s4.f1": "터미널 설정 불필요: 스캐폴딩이나 환경 변수 설정이 필요 없습니다",
+        "s4.f2": "즉시 공개: 파일이 몇 초 만에 글로벌 엣지 노드에 배포됩니다",
+        "s4.modal.title": "새 배포",
+        "s4.modal.cli": "CLI 배포",
+        "s4.modal.cliDesc": "Agent에게 복사",
+        "s4.modal.upload": "업로드 배포",
+        "s4.modal.uploadDesc": "ZIP / HTML 업로드",
+        "s4.modal.appName": "앱 이름",
+        "s4.modal.artifact": "정적 산출물",
+        "s4.modal.uploadFile": "파일 업로드",
+        "s4.modal.pasteHtml": "HTML 붙여넣기",
+        "s5.badge": "방법 3: CLI 배포",
+        "s5.title": "전문 개발자를 위해",
+        "s5.desc": "자동화된 워크플로우가 필요하신가요? @vnxt/cli로 최고의 배포 경험을 터미널과 CI/CD 파이프라인에 도입하세요.",
+        "s5.f1": "스마트 감지: 빌드 디렉토리와 스크립트를 자동으로 인식",
+        "s5.f2": "전체 라이프사이클: 로그인, 프로젝트 연결, 배포까지 단 한 줄로",
+        "s5.cmdBtn": "전체 명령어 목록 보기",
+        "s5.termTitle": "개발자 터미널",
+        "s6.title": "시간은 창작에.<br><span style=\"color: #9ca3af;\">배포는 </span><span style=\"background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;\">AI</span><span style=\"color: #9ca3af;\">에게.</span>",
+        "s6.desc": "더 이상 번거로운 서버 설정이나 CI/CD 관리가 필요 없습니다.<br>가장 우아한 경험으로 아이디어를 전 세계에 선보이세요.",
+        "s6.cta": "무료로 배포 시작하기: vnext.cc",
+        "cli.title": "vnext CLI 명령어 참조",
+        "cli.login": "인증 및 로그인",
+        "cli.deploy": "프로젝트 감지 및 배포",
+        "cli.link": "로컬 디렉토리를 프로젝트에 연결",
+        "cli.status": "배포 상태 확인",
+        "cli.projects": "모든 프로젝트 목록 보기",
+        "cli.open": "브라우저에서 프로젝트 열기",
+        "cli.whoami": "현재 사용자 계정 보기",
+        "cli.logout": "인증 취소"
+      }
+    };
+
+    var currentLang = localStorage.getItem("vnext_docs_locale") || "zh-CN";
+
+    function setLang(lang) {
+      currentLang = lang;
+      localStorage.setItem("vnext_docs_locale", lang);
+      document.documentElement.lang = lang;
+
+      // Update dropdown active state
+      document.querySelectorAll(".lang-option").forEach(function(opt) {
+        opt.classList.toggle("active", opt.textContent.trim().length > 0 && T[lang] && Object.values(T[lang]).includes(opt.textContent.trim()));
+      });
+
+      // Update all data-i18n elements
+      var t = T[lang] || T["zh-CN"];
+      document.querySelectorAll("[data-i18n]").forEach(function(el) {
+        var key = el.getAttribute("data-i18n");
+        if (t[key]) {
+          // Check if innerHTML needed (contains <br> or <span>)
+          if (t[key].indexOf("<") !== -1) {
+            el.innerHTML = t[key];
+          } else {
+            el.textContent = t[key];
+          }
+        }
+      });
+
+      // Update dropdown active
+      document.querySelectorAll(".lang-option").forEach(function(opt) {
+        var code = opt.getAttribute("onclick").match(/'(.*?)'/)[1];
+        opt.classList.toggle("active", code === lang);
+      });
+
+      // Update page title
+      var titles = { "zh-CN": "vnext | 极速静态部署", "en": "vnext | Lightning-Fast Static Deploy", "zh-TW": "vnext | 極速靜態部署", "ja": "vnext | 高速静的デプロイ", "ko": "vnext | 초고속 정적 배포" };
+      document.title = titles[lang] || titles["zh-CN"];
+
+      closeLang();
+    }
+
+    function toggleLang() {
+      document.getElementById("lang-dropdown").classList.toggle("open");
+    }
+
+    function closeLang() {
+      document.getElementById("lang-dropdown").classList.remove("open");
+    }
+
+    document.addEventListener("click", function(e) {
+      if (!e.target.closest(".lang-switcher")) closeLang();
+    });
+
+    // Initialize on load
+    setLang(currentLang);
+
+    // ====== Slide Logic ======
+    var currentSlide = 1;
+    var totalSlides = 6;
+    var animSessionId = 0;
+
+    function updatePagination() {
+      document.querySelectorAll(".page-dot").forEach(function(d) { d.classList.remove("active"); });
+      document.getElementById("dot-" + currentSlide).classList.add("active");
+      document.getElementById("page-text").textContent = currentSlide + " / " + totalSlides;
+    }
+
+    function goToSlide(index) {
+      if (index < 1 || index > totalSlides) return;
+      currentSlide = index;
+      animSessionId++;
+      document.querySelectorAll(".slide").forEach(function(s) { s.classList.remove("active"); });
+      document.getElementById("slide-" + currentSlide).classList.add("active");
+      updatePagination();
+      if (currentSlide === 3) playAgentAnim(animSessionId);
+      if (currentSlide === 4) playWebAnim(animSessionId);
+      if (currentSlide === 5) playCliAnim(animSessionId);
+    }
+
+    function nextSlide() { var n = currentSlide + 1; if (n > totalSlides) n = 1; goToSlide(n); }
+    function prevSlide() { var p = currentSlide - 1; if (p < 1) p = totalSlides; goToSlide(p); }
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); nextSlide(); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); prevSlide(); }
+    });
+
+    var sleep = function(ms) { return new Promise(function(r) { setTimeout(r, ms); }); };
+
+    async function typeLine(container, htmlContent, sessionId, delay) {
+      delay = delay || 500;
+      if (animSessionId !== sessionId) return false;
+      var line = document.createElement("div");
+      line.innerHTML = htmlContent;
+      line.style.opacity = 0;
+      line.style.transform = "translateY(6px)";
+      line.style.transition = "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)";
+      container.appendChild(line);
+      line.offsetWidth;
+      line.style.opacity = 1;
+      line.style.transform = "translateY(0)";
+      await sleep(delay);
+      return animSessionId === sessionId;
+    }
+
+    // Animation: uses T[currentLang] for translated strings
+    function t(key) { return (T[currentLang] || T["zh-CN"])[key] || key; }
+
+    async function playAgentAnim(sessionId) {
+      var chat = document.getElementById("agent-chat");
+      chat.innerHTML = "";
+      await sleep(300);
+      var userMsg = '<div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-bottom: 2rem;"><div style="background: #111827; color: white; padding: 1rem 1.25rem; border-radius: 16px 4px 16px 16px; font-size: 0.95rem; max-width: 90%; box-shadow: 0 4px 12px rgba(0,0,0,0.08); line-height: 1.6;">' + t("s3.code") + '</div></div>';
+      if (!await typeLine(chat, userMsg, sessionId, 800)) return;
+      var aiHTML = '<div style="display: flex; gap: 1rem;"><div style="width: 32px; height: 32px; background: #7c3aed; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; flex-shrink: 0; margin-top: 4px; box-shadow: 0 2px 5px rgba(124,58,237,0.3);"><i class="icon-bot" style="font-size: 16px;"></i></div><div id="ai-content-' + sessionId + '" style="background: #ffffff; border: 1px solid #e5e7eb; padding: 1.25rem; border-radius: 4px 16px 16px 16px; font-size: 0.95rem; color: #374151; line-height: 1.7; width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 0.5rem;"></div></div>';
+      if (!await typeLine(chat, aiHTML, sessionId, 0)) return;
+      var content = document.getElementById("ai-content-" + sessionId);
+      if (!await typeLine(content, '<div style="color:#6b7280;">> Reading <span style="font-family: var(--font-mono); color:#7c3aed;">skill.md</span> spec...</div>', sessionId, 700)) return;
+      if (!await typeLine(content, '<div style="font-weight: 600; color: #111827;">✅ Deployment rules learned and saved to project config.</div>', sessionId, 600)) return;
+      if (!await typeLine(content, '<div style="color:#6b7280;">> Building and uploading...</div>', sessionId, 1200)) return;
+      var success = '<div style="margin-top: 0.5rem; padding-top: 1rem; border-top: 1px solid #f3f4f6;"><div style="font-weight: 600; color: #111827; margin-bottom: 0.25rem;">🎉 Deploy successful!</div><div style="color: #6b7280;">Your site is live at:</div><a href="#" style="color: #3b82f6; text-decoration: none; font-family: var(--font-mono); font-weight: 600; display: inline-block; margin-top: 0.25rem;">https://demo.vnxt.cc</a></div>';
+      await typeLine(content, success, sessionId, 0);
+    }
+
+    async function playWebAnim(sessionId) {
+      var action = document.getElementById("web-deploy-action");
+      if (!action) return;
+      action.style.background = "#f9fafb"; action.style.border = "1px solid #f3f4f6"; action.style.padding = "1.25rem"; action.style.display = "flex";
+      var btnText = (T[currentLang] || T["zh-CN"])["s6.cta"].replace("vnext.cc","").trim() || "Deploy";
+      action.innerHTML = '<div style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.95rem; font-weight: 600; color: #111827;"><div style="width: 36px; height: 36px; background: #f5f3ff; color: #8b5cf6; border-radius: 8px; display: flex; align-items: center; justify-content: center;"><i class="icon-file" style="font-size: 16px;"></i></div>dist.zip</div><button style="background: #8b5cf6; color: white; border: none; border-radius: 6px; padding: 0.6rem 1.2rem; font-size: 0.85rem; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(139,92,246,0.2);">' + t("s4.modal.title") + '</button>';
+      await sleep(1000);
+      if (animSessionId !== sessionId) return;
+      action.innerHTML = '<div style="width: 100%;"><div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #374151; font-family: var(--font-mono); font-weight: 600; margin-bottom: 0.75rem; letter-spacing: 0.05em;"><span>UPLOAD_STREAM</span><span>35%...</span></div><div style="width: 100%; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; margin-bottom: 0.75rem;"><div id="web-progress-bar" style="width: 0%; height: 100%; background: #8b5cf6; transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);"></div></div><div style="font-size: 0.7rem; color: #9ca3af; font-weight: 500;">Transferring to vnext.edge.ingress</div></div>';
+      setTimeout(function() { var bar = document.getElementById("web-progress-bar"); if (bar) bar.style.width = "100%"; }, 50);
+      await sleep(1600);
+      if (animSessionId !== sessionId) return;
+      action.style.background = "#ffffff"; action.style.border = "none"; action.style.padding = "0"; action.style.display = "block";
+      action.innerHTML = '<div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;"><div style="width: 28px; height: 28px; background: #10b981; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center;"><i class="icon-check" style="font-size: 16px;"></i></div><div><div style="font-size: 0.95rem; font-weight: 600; color: #111827; margin-bottom: 0.1rem;">' + t("s4.modal.title") + ' Complete</div><div style="font-size: 0.75rem; color: #6b7280; font-family: var(--font-mono);">247 / 247 edge nodes</div></div></div><div style="display: flex; justify-content: space-between; align-items: center; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.75rem 1rem; font-family: var(--font-mono); font-size: 0.85rem; color: #374151;">https://yuplut.vnxt.cc<div style="background: white; border: 1px solid #e5e7eb; padding: 0.25rem 0.6rem; border-radius: 4px; display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: #6b7280; font-family: var(--font-sans); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"><i class="icon-copy" style="font-size: 12px;"></i> Copy</div></div>';
+    }
+
+    async function playCliAnim(sessionId) {
+      var term = document.getElementById("cli-term");
+      term.innerHTML = "";
+      await sleep(300);
+      if (!await typeLine(term, '<span style="color:#10b981">➜</span> <span style="color:#60a5fa">~/my-project</span> <span style="color:#f3f4f6">vnext login</span>', sessionId, 500)) return;
+      if (!await typeLine(term, '<span style="color:#10b981">✔</span> Authorized, signed in', sessionId, 400)) return;
+      if (!await typeLine(term, '<br><span style="color:#10b981">➜</span> <span style="color:#60a5fa">~/my-project</span> <span style="color:#f3f4f6">vnext deploy</span>', sessionId, 500)) return;
+      if (!await typeLine(term, '<span style="color:#3b82f6">ℹ</span> Detected output: <span style="color:#f3f4f6">./dist</span>', sessionId, 600)) return;
+      if (!await typeLine(term, '<span style="color:#6b7280">⠋</span> Syncing 124 static files to global edge...', sessionId, 800)) return;
+      await typeLine(term, '<span style="color:#10b981">✔</span> Deploy complete! 🌐 <a href="#" style="color:#60a5fa; text-decoration:none;">https://my-awesome-site.vnxt.cc</a>', sessionId, 0);
+    }
+
+    function copyAgentCode() {
+      var text = (T[currentLang] || T["zh-CN"])["s3.code"].replace(/<[^>]*>/g, "").replace(/^\s+|\s+$/g, "");
+      navigator.clipboard.writeText(text).catch(function() {});
+    }
+
+    // CLI Modal
+    var cliModal = document.getElementById("cli-modal");
+    var cliModalContent = document.getElementById("cli-modal-content");
+    document.getElementById("open-cli-modal-btn").addEventListener("click", function() {
+      cliModal.style.display = "flex";
+      cliModal.offsetWidth;
+      cliModal.style.opacity = "1";
+      cliModalContent.style.transform = "translateY(0)";
+    });
+    function closeCliModal() {
+      cliModal.style.opacity = "0";
+      cliModalContent.style.transform = "translateY(20px)";
+      setTimeout(function() { cliModal.style.display = "none"; }, 300);
+    }
+    document.getElementById("close-cli-modal-btn").addEventListener("click", closeCliModal);
+    cliModal.addEventListener("click", function(e) { if (e.target === cliModal) closeCliModal(); });
+
+    // Touch swipe
+    var touchStartX = 0, touchStartY = 0, touchEndX = 0, touchEndY = 0;
+    document.addEventListener("touchstart", function(e) { touchStartX = e.changedTouches[0].screenX; touchStartY = e.changedTouches[0].screenY; }, { passive: true });
+    document.addEventListener("touchend", function(e) {
+      touchEndX = e.changedTouches[0].screenX; touchEndY = e.changedTouches[0].screenY;
+      var diffX = touchEndX - touchStartX, diffY = touchEndY - touchStartY;
+      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+        if (diffX < 0) nextSlide();
+        if (diffX > 0) prevSlide();
+      }
+    }, { passive: true });
+  </script>
+</body>
+</html>

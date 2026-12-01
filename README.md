@@ -86,6 +86,26 @@ pnpm verify                          # lint + typecheck + test + build + check:c
 
 > ⚠️ **本仓库里所有 `<your-...>` 占位符都必须先替换**，否则 `wrangler deploy` 会失败。
 
+整个平台跑在**同一个 Cloudflare 账号**下，共 4 个 Worker、2 个静态站点以及
+D1 / KV / R2 / Queues / Durable Objects。下面按顺序做完即可：
+
+| 步骤 | 内容 | 预计耗时 |
+| --- | --- | --- |
+| 1 | 建 D1 / KV / R2 / Queues 资源 | 10 分钟 |
+| 2 | 把资源 ID 回填到 `wrangler.toml` | 10 分钟 |
+| 3 | 跑 D1 migration 建表 | 2 分钟 |
+| 4 | 配置 secrets | 10 分钟 |
+| 5 | 创建管理员账号（否则进不去后台） | 2 分钟 |
+| 6 | 按顺序部署 4 个 Worker + 2 个 Pages | 15 分钟 |
+| 7 | 验收 | 10 分钟 |
+
+### 0. 前置条件
+
+- 一个 Cloudflare 账号，且已托管一个域名（Zone），例如 `example.com`。
+- 本机有 Node.js ≥ 20 与 pnpm 9。
+- 想用 GitHub / Google 登录、人机校验、发邮件的话，还需要对应的应用凭据
+  （可跳过，本地用 mock 也行，线上要关掉 mock）。
+
 ### 1. 准备 Cloudflare 资源
 
 ```bash
@@ -106,6 +126,12 @@ pnpm exec wrangler queues create vnext-stats-ingest
 ```
 
 账号 ID 在 Dashboard → Workers & Pages → Account details；Zone ID 在对应域名的 Overview 页。
+R2 的 Access Key 在 Dashboard → R2 → Manage R2 API Tokens 里创建。
+
+> **命名要求**：D1 库名、R2 桶名、Queue 名在配置和 `pnpm check:cf` 里是写死的，
+> 直接沿用上面的名字最省事；`apps/api/package.json` 里 `db:migrate*` 脚本也写死了 `vnext-db`。
+> 如果要改名，除了 `wrangler.toml` 还要同步改 `apps/api/package.json` 和
+> `scripts/check-cloudflare-readiness.mjs`。
 
 ### 2. 替换占位符
 
@@ -119,17 +145,32 @@ pnpm exec wrangler queues create vnext-stats-ingest
 | [`apps/maintenance-consumer/wrangler.toml`](apps/maintenance-consumer/wrangler.toml) | D1 `database_id`、KV `id` |
 | [`.vnext/config.json`](.vnext/config.json) | 文档站用的 vnext Project ID（如不用 vnext 部署文档站可忽略） |
 
+**域名怎么替换**（这是最容易踩坑的部分）：`wrangler.toml` 里出现了多个域名角色，
+它们必须是**你自己 Zone 下真实存在（或可以创建）的域名**：
+
+| 配置位置 | 作用 | 示例 |
+| --- | --- | --- |
+| `routes` 里的 `api.<你的域名>` | API Worker 的域名 | `api.example.com` |
+| `routes` 里的 `<你的域名>/api/*` | 主站同域的 `/api` 反代到 API | `example.com/api/*` |
+| gateway 的 `*.vnxt.cc/*`、`vnxt.cc/*` | 用户部署产物访问入口（通配符子域名） | `*.deploy.example.com` |
+| `vars.APP_BASE_DOMAIN` | 免费用户项目默认域名后缀 | `deploy.example.com` |
+| `vars.WEB_ORIGIN` / `ADMIN_ORIGIN` | 前端与后台地址（CORS、邮件链接） | `https://example.com` |
+| `vars.API_PUBLIC_BASE_URL` / `OAUTH_REDIRECT_BASE_URL` | API 公网地址 / OAuth 回调基址 | `https://api.example.com` |
+| `vars.CF_ZONE_ID` | 创建自定义域名（Custom Hostnames）用 | 你的 Zone ID |
+| `vars.CF_FALLBACK_DOMAIN` | 自定义域名兜底后缀 | `custom.example.com` |
+
+> 通配符路由（`*.xxx`）要求该域名在 Cloudflare 上有 DNS 记录，并且使用
+> Custom Domain / 通配符证书；没有通配符证书时，网关只能服务已知子域名。
+
 换完后执行 `pnpm check:cf` 自检：脚本会从 `apps/api/wrangler.toml` 读取 ID，
 再和 `wrangler d1/kv/r2/queues list` 的结果比对；占位符没替换会直接报错提示。
-
-`wrangler.toml` 里 `[vars]` 段中的域名（`vnxt.cc`、`vnext.cc` 等）也是示例生产域名，
-需要换成你自己 Zone 下的域名。
 
 ### 3. 建表
 
 ```bash
-pnpm db:migrate          # 本地 D1
-pnpm db:migrate:prod     # 远端 D1
+pnpm --filter @vnext/api db:migrate:prod      # 远端 D1（29 个 migration）
+pnpm --filter @vnext/api db:migrate:staging   # 只有要用 staging 时才需要
+pnpm db:migrate                               # 本地 D1 开发用
 ```
 
 ### 4. 配置 secrets
@@ -138,38 +179,89 @@ pnpm db:migrate:prod     # 远端 D1
 
 ```bash
 cd apps/api
-pnpm exec wrangler secret put SESSION_SECRET
-pnpm exec wrangler secret put TURNSTILE_SECRET_KEY
-pnpm exec wrangler secret put RESEND_API_KEY
-pnpm exec wrangler secret put R2_ACCESS_KEY_ID
+pnpm exec wrangler secret put SESSION_SECRET          # 随机长字符串
+pnpm exec wrangler secret put TURNSTILE_SECRET_KEY    # Cloudflare Turnstile
+pnpm exec wrangler secret put RESEND_API_KEY          # 发邮件
+pnpm exec wrangler secret put R2_ACCESS_KEY_ID        # R2 API Token
 pnpm exec wrangler secret put R2_SECRET_ACCESS_KEY
-pnpm exec wrangler secret put GITHUB_CLIENT_ID
+pnpm exec wrangler secret put GITHUB_CLIENT_ID        # 可选，第三方登录
 pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
 pnpm exec wrangler secret put GOOGLE_CLIENT_ID
 pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
 ```
 
-### 5. 部署顺序
+staging 环境要加 `--env staging` 再执行一遍。
 
-先部署 API（它创建 Durable Object 与 queue binding），再部署网关和消费者，最后是前端：
+### 5. 创建第一个管理员账号
+
+**这一步不做的话，管理后台没有任何账号可以登录**（`admin_users` 表建出来是空的，
+项目不提供网页端注册入口）。照着下面的命令生成一条插入语句：
 
 ```bash
-pnpm deploy:api
-pnpm deploy:gateway
-pnpm deploy:deploy-consumer
-pnpm deploy:maintenance-consumer
+# 1) 生成密码哈希（与 apps/api/src/lib/crypto.ts 的 PBKDF2 格式一致）
+node -e '
+const { pbkdf2Sync, randomBytes } = require("crypto");
+const it = 100000, salt = randomBytes(16), pw = process.argv[1];
+const bits = pbkdf2Sync(pw, salt, it, 32, "sha256");
+console.log(`pbkdf2_sha256$${it}$${salt.toString("hex")}$${bits.toString("hex")}`);
+' 'ChangeMe_123456'
 
-# 前端 Pages（先在本地准备 apps/*/.env.production 里的 VITE_* 变量）
-pnpm --filter @vnext/web build && pnpm exec wrangler pages deploy apps/web/dist --project-name=vnext-web
-pnpm --filter @vnext/admin build && pnpm exec wrangler pages deploy apps/admin/dist --project-name=vnext-admin
+# 2) 插入管理员（把 <hash> 换成上一步输出）
+pnpm exec wrangler d1 execute vnext-db --remote --command "
+INSERT INTO admin_users (id, username, password_hash, status, created_at, updated_at)
+VALUES ('adm_root', 'admin', '<hash>', 'active', strftime('%s','now'), strftime('%s','now'));"
 
-# 文档站（vnext 自托管，需先 .vnext/config.json 填 Project ID 并 vnext login）
+# 3) 验证
+pnpm exec wrangler d1 execute vnext-db --remote --command "SELECT id, username, status FROM admin_users;"
+```
+
+之后用 `admin` / `ChangeMe_123456` 登录管理后台，**记得马上改密码**。
+
+### 6. 部署
+
+先部署 API（它创建 Durable Object 和 queue binding），再部署网关和消费者，最后是前端：
+
+```bash
+# Worker 层
+pnpm deploy:api                    # vnext-api
+pnpm deploy:gateway                # vnext-gateway
+pnpm deploy:deploy-consumer        # vnext-deploy-consumer
+pnpm deploy:maintenance-consumer   # vnext-maintenance-consumer
+
+# 前端：先确认 apps/web / apps/admin 的 VITE_API_BASE_URL、VITE_APP_BASE_DOMAIN
+# （这两个文件不在仓库里，需要自己新建，见 apps/admin/.env.production 的等价内容）
+pnpm --filter @vnext/web build
+pnpm exec wrangler pages project create vnext-web      # 首次才需要
+pnpm exec wrangler pages deploy apps/web/dist --project-name=vnext-web
+
+pnpm --filter @vnext/admin build
+pnpm exec wrangler pages project create vnext-admin    # 首次才需要
+pnpm exec wrangler pages deploy apps/admin/dist --project-name=vnext-admin
+
+# 文档站（可选，用 vnext 自托管）
+# 先在 .vnext/config.json 填 Project ID，vnext login 后再：
 pnpm deploy:docs
 ```
 
 staging 一键部署：`pnpm deploy:staging:all`。
 
-更多细节见 [`doc/07_运行部署与资源.md`](doc/07_运行部署与资源.md) 和 [`doc/05_CLI与部署流程.md`](doc/05_CLI与部署流程.md)。
+### 7. 验收
+
+- 打开 `https://<WEB_ORIGIN>`，能注册/登录。
+- 打开 `https://<ADMIN_ORIGIN>`，用第 5 步的管理员账号登录，能看到用户列表。
+- 用 CLI 走通一次部署，然后访问生成的项目域名：
+
+```bash
+pnpm cli -- login
+cd 一个静态站点目录
+vnext deploy
+```
+
+- `pnpm check:cf` 通过。
+
+更多细节见 [`doc/07_运行部署与资源.md`](doc/07_运行部署与资源.md)、
+[`doc/05_CLI与部署流程.md`](doc/05_CLI与部署流程.md) 和
+[`doc/08_验收与交接.md`](doc/08_验收与交接.md)。
 
 ---
 

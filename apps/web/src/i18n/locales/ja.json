@@ -721,5 +721,6 @@
   "pricing.daysUnit": " 日間",
   "footer.privacy": "プライバシーポリシー",
   "footer.terms": "利用規約",
-  "footer.support": "お問い合わせ: support@vnext.cc"
+  "footer.support": "お問い合わせ: support@vnext.cc",
+  "nav.github": "GitHub"
 }

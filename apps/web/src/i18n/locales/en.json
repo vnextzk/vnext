@@ -723,5 +723,6 @@
   "footer.support": "Contact: support@vnext.cc",
   "pricing.freeTier": "Free",
   "pricing.proTier": "Pro",
-  "pricing.daysUnit": " days"
+  "pricing.daysUnit": " days",
+  "nav.github": "GitHub"
 }

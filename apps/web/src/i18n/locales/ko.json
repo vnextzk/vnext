@@ -721,5 +721,6 @@
   "pricing.daysUnit": " 일",
   "footer.privacy": "개인정보 처리방침",
   "footer.terms": "이용약관",
-  "footer.support": "문의: support@vnext.cc"
+  "footer.support": "문의: support@vnext.cc",
+  "nav.github": "GitHub"
 }
